@@ -2,107 +2,202 @@ import HeroProvider from '../../services/HeroProvider.js';
 import Utils from '../../services/Utils.js';
 import CONFIG from '../../config.js';
 import imageLoader from '../../services/ImageLoader.js';
-import { renderHeroCard } from '../../components/heroCard.js';
+import Router from '../../router.js';
+import { renderHeroCard, renderSkeletonCard } from '../../components/heroCard.js';
 import { announce } from '../../components/toast.js';
+import { alignmentKey } from '../../services/i18n.js';
+import { SORTS } from '../../services/heroStats.js';
 
 const esc = Utils.escapeHtml;
 
-// Liste paginée des héros ; sert aussi aux résultats de recherche (#/search?q=...)
-class HeroesList {
-    constructor({ page = 1, publisher = null, query = '' } = {}) {
-        this.page = parseInt(page, 10) || 1;
-        this.pageSize = CONFIG.ui.pageSize;
-        this.currentPublisher = publisher || null;
-        this.query = (query || '').trim();
-        this.isSearch = this.query.length > 0;
+const ALIGNMENT_OPTIONS = { good: 'Héros', bad: 'Vilains', neutral: 'Neutres' };
+const GENDER_OPTIONS = { male: 'Hommes', female: 'Femmes', unknown: 'Non renseigné' };
 
-        let heroes = this.isSearch ? HeroProvider.searchHeroes(this.query) : HeroProvider.getAllHeroes();
-        if (this.currentPublisher) {
-            heroes = heroes.filter(hero => hero.publisher === this.currentPublisher);
-        }
-        this.filteredHeroes = heroes;
+function genderKey(hero) {
+    const g = String(hero.appearance?.gender || '').toLowerCase();
+    return g === 'male' || g === 'female' ? g : 'unknown';
+}
+
+// Liste des héros : filtres combinables (éditeur, alignement, genre), tri, pagination
+// de 24 avec « Charger plus ». Tout l'état vit dans l'URL ; sert aussi à #/search?q=...
+class HeroesList {
+    constructor(params = {}) {
+        this.pageSize = CONFIG.ui.pageSize;
+        this.query = (params.query || '').trim();
+        this.isSearch = this.query.length > 0;
+        this.filters = {
+            publisher: params.publisher || '',
+            alignment: ALIGNMENT_OPTIONS[params.alignment] ? params.alignment : '',
+            gender: GENDER_OPTIONS[params.gender] ? params.gender : ''
+        };
+        const defaultSort = this.isSearch ? 'relevance' : 'name';
+        const validSort = SORTS[params.sort] || (params.sort === 'relevance' && this.isSearch);
+        this.sort = validSort ? params.sort : defaultSort;
+        this.page = Math.max(1, parseInt(params.page, 10) || 1);
+        this.from = Math.max(1, Math.min(this.page, parseInt(params.from, 10) || this.page));
+
+        this.results = this.computeResults();
+        this.totalPages = Math.max(1, Math.ceil(this.results.length / this.pageSize));
+        if (this.page > this.totalPages) this.page = this.totalPages;
+        if (this.from > this.page) this.from = this.page;
+
         this.title = this.isSearch ? `Recherche « ${this.query} »` : 'Super-Héros';
     }
 
-    buildUrl({ page = this.page, publisher = this.currentPublisher } = {}) {
-        const params = new URLSearchParams();
-        if (this.isSearch) params.set('q', this.query);
-        if (publisher) params.set('publisher', publisher);
-        if (this.isSearch) {
-            if (page > 1) params.set('page', page);
-            return `#/search?${params}`;
-        }
-        const qs = params.toString();
-        return `#/heroes/${page}${qs ? `?${qs}` : ''}`;
+    static skeleton(params = {}) {
+        return `
+            <section class="heroes-section">
+                <div class="section-header">
+                    <h1 data-view-title>${params.query ? 'Recherche' : 'Super-Héros'}</h1>
+                </div>
+                <p class="heroes-count">Chargement des dossiers...</p>
+                <div class="heroes-grid">${Array.from({ length: 8 }, renderSkeletonCard).join('')}</div>
+            </section>`;
     }
 
-    renderFilters() {
-        const publishers = HeroProvider.getPublishers().sort((a, b) => a.localeCompare(b, 'fr'));
+    computeResults() {
+        let heroes = this.isSearch ? HeroProvider.searchHeroes(this.query) : [...HeroProvider.getAllHeroes()];
+        const { publisher, alignment, gender } = this.filters;
+        if (publisher) heroes = heroes.filter(h => h.publisher === publisher);
+        if (alignment) heroes = heroes.filter(h => alignmentKey(h.biography?.alignment) === alignment);
+        if (gender) heroes = heroes.filter(h => genderKey(h) === gender);
+        if (this.sort !== 'relevance') heroes.sort(SORTS[this.sort].compare);
+        return heroes;
+    }
+
+    buildUrl(overrides = {}) {
+        const state = {
+            q: this.isSearch ? this.query : '',
+            ...this.filters,
+            sort: this.sort,
+            page: this.page,
+            from: this.from,
+            ...overrides
+        };
+        const defaultSort = this.isSearch ? 'relevance' : 'name';
+        const params = new URLSearchParams();
+        if (state.q) params.set('q', state.q);
+        ['publisher', 'alignment', 'gender'].forEach(key => {
+            if (state[key]) params.set(key, state[key]);
+        });
+        if (state.sort && state.sort !== defaultSort) params.set('sort', state.sort);
+        if (state.page > 1) params.set('page', state.page);
+        if (state.from && state.from !== state.page) params.set('from', state.from);
+        const qs = params.toString();
+        return `#/${this.isSearch ? 'search' : 'heroes'}${qs ? `?${qs}` : ''}`;
+    }
+
+    hasFilters() {
+        return Object.values(this.filters).some(Boolean);
+    }
+
+    resetUrl() {
+        return this.buildUrl({ publisher: '', alignment: '', gender: '', page: 1, from: 1 });
+    }
+
+    renderSelect(id, label, current, options, allLabel) {
         return `
-            <div class="filters">
-                <label class="visually-hidden" for="publisher-filter">Éditeur</label>
-                <select id="publisher-filter" class="filter-select">
-                    <option value="">Tous les éditeurs</option>
-                    ${publishers.map(pub => `
-                        <option value="${esc(pub)}" ${this.currentPublisher === pub ? 'selected' : ''}>${esc(pub)}</option>
-                    `).join('')}
+            <div class="filter-field">
+                <label for="${id}">${label}</label>
+                <select id="${id}" class="filter-select" data-filter="${id.replace('filter-', '')}">
+                    ${allLabel ? `<option value="">${allLabel}</option>` : ''}
+                    ${Object.entries(options).map(([value, text]) => `
+                        <option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}
                 </select>
             </div>`;
     }
 
+    renderFilters() {
+        const publishers = Object.fromEntries(
+            HeroProvider.getPublishers()
+                .sort((a, b) => a.localeCompare(b, 'fr'))
+                .map(pub => [pub, pub])
+        );
+        const sorts = {
+            ...(this.isSearch ? { relevance: 'Pertinence' } : {}),
+            ...Object.fromEntries(Object.entries(SORTS).map(([key, def]) => [key, def.label]))
+        };
+        return `
+            <form class="filters" aria-label="Filtres et tri">
+                ${this.renderSelect('filter-publisher', 'Éditeur', this.filters.publisher, publishers, 'Tous les éditeurs')}
+                ${this.renderSelect('filter-alignment', 'Alignement', this.filters.alignment, ALIGNMENT_OPTIONS, 'Tous')}
+                ${this.renderSelect('filter-gender', 'Genre', this.filters.gender, GENDER_OPTIONS, 'Tous')}
+                ${this.renderSelect('filter-sort', 'Trier par', this.sort, sorts, '')}
+                ${this.hasFilters() ? `<a class="filters-reset" href="${esc(this.resetUrl())}">Réinitialiser</a>` : ''}
+            </form>`;
+    }
+
     countText() {
-        const n = this.filteredHeroes.length;
-        return `${Utils.plural(n, 'dossier trouvé', 'dossiers trouvés')}`;
+        return Utils.plural(this.results.length, 'dossier trouvé', 'dossiers trouvés');
+    }
+
+    rangeText() {
+        if (this.results.length === 0) return '';
+        const start = (this.from - 1) * this.pageSize + 1;
+        const end = Math.min(this.page * this.pageSize, this.results.length);
+        return `· ${start}–${end} affichés`;
+    }
+
+    renderCards(fromPage, toPage) {
+        return this.results
+            .slice((fromPage - 1) * this.pageSize, toPage * this.pageSize)
+            .map(hero => renderHeroCard(hero))
+            .join('');
     }
 
     async render() {
-        const totalPages = Math.max(1, Math.ceil(this.filteredHeroes.length / this.pageSize));
-        if (this.page > totalPages) this.page = totalPages;
-
-        const pagination = Utils.paginate(this.filteredHeroes, this.page, this.pageSize);
-        const heading = this.isSearch
-            ? `Résultats pour « ${esc(this.query)} »`
-            : 'Super-Héros';
+        const heading = this.isSearch ? `Résultats pour « ${esc(this.query)} »` : 'Super-Héros';
 
         let body;
-        if (this.filteredHeroes.length === 0) {
+        if (this.results.length === 0) {
             body = `
-                <div class="message info">
-                    ${this.isSearch
-                        ? `AUCUN DOSSIER NE CORRESPOND À « ${esc(this.query)} ». Vérifiez l'orthographe ou élargissez les filtres.`
-                        : 'AUCUN DOSSIER DANS CETTE CATÉGORIE. Changez de filtre.'}
+                <div class="message info empty-state">
+                    <p class="empty-title">${this.isSearch
+                        ? `AUCUN DOSSIER NE CORRESPOND À « ${esc(this.query)} ».`
+                        : 'AUCUN DOSSIER DANS CETTE CATÉGORIE.'}</p>
+                    <p>${this.hasFilters()
+                        ? 'Élargissez les filtres ou relancez une recherche.'
+                        : 'Vérifiez l\'orthographe : la recherche porte sur le nom, l\'alias et le nom complet.'}</p>
+                    ${this.hasFilters() ? `<p><a class="link" href="${esc(this.resetUrl())}">Retirer les filtres</a></p>` : ''}
                 </div>`;
         } else {
             body = `
-                <div class="heroes-grid">
-                    ${pagination.items.map(hero => renderHeroCard(hero)).join('')}
-                </div>
-                ${this.renderPagination(totalPages)}`;
+                <div class="heroes-grid" id="heroes-grid">${this.renderCards(this.from, this.page)}</div>
+                <div class="list-footer">${this.renderLoadMore()}${this.renderPagination()}</div>`;
         }
 
         return `
             <section class="heroes-section">
                 <div class="section-header">
                     <h1 data-view-title>${heading}</h1>
-                    ${this.renderFilters()}
                 </div>
-                <p class="heroes-count">${this.countText()}</p>
+                ${this.renderFilters()}
+                <p class="heroes-count"><span class="count-total">${this.countText()}</span> <span class="count-range">${this.rangeText()}</span></p>
                 ${body}
             </section>`;
     }
 
-    renderPagination(totalPages) {
-        if (totalPages <= 1) return '';
+    renderLoadMore() {
+        if (this.page >= this.totalPages) return '';
+        const remaining = this.results.length - this.page * this.pageSize;
+        return `<button type="button" class="btn btn-primary load-more">Charger plus <span class="load-more-count">(${Math.min(this.pageSize, remaining)} sur ${remaining} restants)</span></button>`;
+    }
+
+    renderPagination() {
+        if (this.totalPages <= 1) return '';
+        const first = this.from;
+        const last = this.page;
+        const label = first === last ? `Page ${last} / ${this.totalPages}` : `Pages ${first}–${last} / ${this.totalPages}`;
         return `
             <nav class="pagination" aria-label="Pagination">
-                ${this.page > 1 ? `
-                    <a href="${this.buildUrl({ page: 1 })}" class="btn-page">« Première</a>
-                    <a href="${this.buildUrl({ page: this.page - 1 })}" class="btn-page" rel="prev">‹ Précédent</a>
+                ${first > 1 ? `
+                    <a href="${esc(this.buildUrl({ page: 1, from: 1 }))}" class="btn-page">« Première</a>
+                    <a href="${esc(this.buildUrl({ page: first - 1, from: first - 1 }))}" class="btn-page" rel="prev">‹ Précédent</a>
                 ` : ''}
-                <span class="page-info" aria-current="page">Page ${this.page} / ${totalPages}</span>
-                ${this.page < totalPages ? `
-                    <a href="${this.buildUrl({ page: this.page + 1 })}" class="btn-page" rel="next">Suivant ›</a>
-                    <a href="${this.buildUrl({ page: totalPages })}" class="btn-page">Dernière »</a>
+                <span class="page-info">${label}</span>
+                ${last < this.totalPages ? `
+                    <a href="${esc(this.buildUrl({ page: last + 1, from: last + 1 }))}" class="btn-page" rel="next">Suivant ›</a>
+                    <a href="${esc(this.buildUrl({ page: this.totalPages, from: this.totalPages }))}" class="btn-page">Dernière »</a>
                 ` : ''}
             </nav>`;
     }
@@ -110,13 +205,48 @@ class HeroesList {
     afterRender() {
         const appElement = document.getElementById('app');
         if (!appElement) return;
+        this.root = appElement;
 
-        appElement.querySelector('#publisher-filter')?.addEventListener('change', (e) => {
-            window.location.hash = this.buildUrl({ page: 1, publisher: e.target.value || null });
+        appElement.querySelectorAll('.filters select').forEach(select => {
+            select.addEventListener('change', () => {
+                const key = select.dataset.filter;
+                window.location.hash = this.buildUrl({ [key]: select.value, page: 1, from: 1 });
+            });
         });
+        appElement.querySelector('.filters')?.addEventListener('submit', e => e.preventDefault());
 
+        this.bindLoadMore();
         imageLoader.observeAll(appElement);
         announce(this.countText());
+    }
+
+    bindLoadMore() {
+        this.root.querySelector('.load-more')?.addEventListener('click', () => this.loadMore());
+    }
+
+    // Ajoute la page suivante sous les cartes déjà affichées, sans quitter la page
+    loadMore() {
+        if (this.page >= this.totalPages) return;
+        const grid = this.root.querySelector('#heroes-grid');
+        const before = grid.children.length;
+
+        this.page += 1;
+        const template = document.createElement('template');
+        template.innerHTML = this.renderCards(this.page, this.page);
+        const added = template.content.querySelectorAll('.hero-card').length;
+        grid.appendChild(template.content);
+        imageLoader.observeAll(grid);
+
+        // L'URL garde la plage affichée : un retour arrière la reconstruit à l'identique
+        Router.active?.replaceSilently(this.buildUrl());
+
+        this.root.querySelector('.list-footer').innerHTML = this.renderLoadMore() + this.renderPagination();
+        this.root.querySelector('.count-range').textContent = this.rangeText();
+        this.bindLoadMore();
+
+        // Le focus clavier passe à la première carte ajoutée
+        grid.children[before]?.querySelector('.card-link')?.focus();
+        announce(`${added} dossiers ajoutés ${this.rangeText()}.`);
     }
 }
 

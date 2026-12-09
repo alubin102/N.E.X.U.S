@@ -1,6 +1,7 @@
 import CONFIG from '../config.js';
 import heroesSnapshotUrl from '../../data/heroes.json';
 import { normalizePublisher } from '../data/publishers.mjs';
+import Utils from './Utils.js';
 
 export default class HeroProvider {
     static heroes = [];
@@ -239,14 +240,47 @@ export default class HeroProvider {
         return HeroProvider.heroIndex.get(parseInt(id)) || null;
     }
 
-    static searchHeroes(query) {
-        if (!query || query.trim().length === 0) {
-            return [];
+    // Texte de recherche précalculé (hors de l'objet héros : il ne doit pas finir
+    // sérialisé dans le cache ou les favoris)
+    static searchKeys = new WeakMap();
+
+    static searchKey(hero) {
+        let key = HeroProvider.searchKeys.get(hero);
+        if (!key) {
+            key = {
+                name: Utils.normalizeText(hero.name),
+                others: Utils.normalizeText([
+                    hero.alias,
+                    hero.biography?.fullName,
+                    ...(hero.aliases || [])
+                ].filter(Boolean).join(' | '))
+            };
+            HeroProvider.searchKeys.set(hero, key);
         }
-        const q = query.toLowerCase();
-        return HeroProvider.heroes.filter(hero =>
-            (hero.name || '').toLowerCase().includes(q)
-        );
+        return key;
+    }
+
+    // Recherche sur le nom, l'alias et le nom complet, sans accents ni casse.
+    // Résultats classés : nom exact, début du nom, nom, autres champs, tous les mots.
+    static searchHeroes(query, limit = Infinity) {
+        const q = Utils.normalizeText(query);
+        if (!q) return [];
+        const words = q.split(/\s+/).filter(Boolean);
+
+        const scored = [];
+        for (const hero of HeroProvider.heroes) {
+            const { name, others } = HeroProvider.searchKey(hero);
+            let score = -1;
+            if (name === q) score = 0;
+            else if (name.startsWith(q)) score = 1;
+            else if (name.includes(q)) score = 2;
+            else if (others.includes(q)) score = 3;
+            else if (words.length > 1 && words.every(w => name.includes(w) || others.includes(w))) score = 4;
+            if (score >= 0) scored.push({ hero, score });
+        }
+
+        scored.sort((a, b) => a.score - b.score || a.hero.name.localeCompare(b.hero.name, 'fr'));
+        return scored.slice(0, limit).map(entry => entry.hero);
     }
 
     static getHeroesByPublisher(publisher) {

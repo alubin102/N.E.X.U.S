@@ -3,6 +3,8 @@ import Utils from '../services/Utils.js';
 import { getImageUrl } from '../services/ImageLoader.js';
 import { renderStars } from './stars.js';
 import { NO_PHOTO } from './noPhoto.js';
+import { alignmentKey, translateAlignment } from '../services/i18n.js';
+import { totalPower } from '../services/heroStats.js';
 
 const esc = Utils.escapeHtml;
 
@@ -47,12 +49,27 @@ export function heroImageSrc(hero) {
     return getImageUrl(hero?.image) || NO_PHOTO;
 }
 
+export function renderPowerGauge(hero) {
+    const total = totalPower(hero);
+    if (!total) {
+        return `<div class="power-gauge is-unknown"><span class="power-label">Puissance</span><span class="power-value">N/D</span></div>`;
+    }
+    const percent = Math.round((total / 600) * 100);
+    return `
+        <div class="power-gauge">
+            <span class="power-label">Puissance</span>
+            <span class="power-track" aria-hidden="true"><span class="power-fill" style="width:${percent}%"></span></span>
+            <span class="power-value">${total}<span class="visually-hidden"> sur 600</span></span>
+        </div>`;
+}
+
 export function renderHeroCard(hero, { showAlias = false } = {}) {
     const avgRating = hero.averageRating || 0;
     const src = heroImageSrc(hero);
+    const align = alignmentKey(hero.biography?.alignment);
 
     return `
-        <article class="hero-card" data-hero-id="${hero.id}">
+        <article class="hero-card align-${align}" data-hero-id="${hero.id}">
             <div class="hero-card-image">
                 <img src="${esc(src)}"
                      alt="${esc(hero.name)}"
@@ -61,16 +78,32 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
                      width="300" height="400"
                      loading="lazy"
                      decoding="async">
+                <span class="align-tag" aria-hidden="true">${esc(translateAlignment(hero.biography?.alignment))}</span>
                 ${renderFavoriteButton(hero)}
             </div>
             <div class="hero-card-body">
                 <h3>${esc(hero.name)}</h3>
                 ${showAlias ? `<p class="hero-alias">${esc(hero.alias)}</p>` : ''}
-                <p class="hero-publisher">${esc(hero.publisher)}</p>
+                <p class="hero-publisher">${esc(hero.publisher)}<span class="visually-hidden">, ${esc(translateAlignment(hero.biography?.alignment))}</span></p>
+                ${renderPowerGauge(hero)}
                 ${avgRating > 0 ? `<div class="hero-rating">${renderStars(avgRating, { withValue: true })}</div>` : ''}
                 <a href="#/hero/${hero.id}" class="btn btn-small card-link">
                     Détails<span class="visually-hidden"> : ${esc(hero.name)}</span>
                 </a>
             </div>
         </article>`;
+}
+
+// Carte vide aux dimensions finales, pendant le chargement des données
+export function renderSkeletonCard() {
+    return `
+        <div class="hero-card skeleton-card" aria-hidden="true">
+            <div class="hero-card-image skeleton-block"></div>
+            <div class="hero-card-body">
+                <span class="skeleton-line" style="width:70%"></span>
+                <span class="skeleton-line" style="width:45%"></span>
+                <span class="skeleton-line" style="width:90%"></span>
+                <span class="skeleton-line skeleton-btn"></span>
+            </div>
+        </div>`;
 }

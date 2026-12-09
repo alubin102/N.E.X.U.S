@@ -3,6 +3,8 @@ import Utils from './services/Utils.js';
 const LAST_LIST_KEY = 'nexus_last_list';
 const DEFAULT_TITLE = 'N.E.X.U.S. · Base de données classifiée';
 
+let activeRouter = null;
+
 // Routeur par hash. Chaque entrée d'historique reçoit une clé (history.state) :
 // une entrée nouvelle remonte en haut de page, une entrée déjà vue (Retour / Suivant)
 // retrouve sa position de défilement.
@@ -35,6 +37,20 @@ export default class Router {
         }, { passive: true });
 
         window.addEventListener('hashchange', () => this.route());
+        activeRouter = this;
+    }
+
+    static get active() {
+        return activeRouter;
+    }
+
+    // Remplace l'URL de l'entrée courante sans relancer le rendu (« Charger plus »)
+    replaceSilently(hash) {
+        history.replaceState(history.state, '', hash);
+        this.currentHash = hash;
+        if (Utils.parseRequestURL(hash).resource === 'heroes' || Utils.parseRequestURL(hash).resource === 'search') {
+            Router.rememberListHash(hash);
+        }
     }
 
     // Clé de l'entrée d'historique courante ; isNew si on vient d'y arriver pour la première fois
@@ -81,7 +97,16 @@ export default class Router {
         const { View, params, needsData, isList } = this.resolve(request);
 
         if (needsData) {
-            await this.ensureData();
+            // Données pas encore là (premier chargement) : squelette aux dimensions finales
+            let settled = false;
+            const ready = this.ensureData().finally(() => { settled = true; });
+            await Promise.resolve();
+            if (!settled && typeof View.skeleton === 'function') {
+                this.appElement.innerHTML = View.skeleton(params);
+                this.appElement.setAttribute('aria-busy', 'true');
+            }
+            await ready;
+            this.appElement.removeAttribute('aria-busy');
         }
 
         const view = new View(params);

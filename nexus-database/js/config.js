@@ -29,8 +29,8 @@ const CONFIG = {
     },
 
     ui: {
-        pageSize: 9,
-        debounceSearchDelay: 500,
+        pageSize: 24,
+        debounceSearchDelay: 200,
         ratingMaxLength: 200,
         historySize: 10
     }

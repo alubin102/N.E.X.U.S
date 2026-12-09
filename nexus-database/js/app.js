@@ -4,6 +4,7 @@ import CONFIG from './config.js';
 import Router from './router.js';
 import { runLoader } from './loader.js';
 import { syncFavoriteButtons } from './components/heroCard.js';
+import SearchBox from './components/searchBox.js';
 import { apply as applyPrefs } from './services/prefs.js';
 
 import Home from './views/pages/Home.js';
@@ -14,7 +15,7 @@ import Error404 from './views/pages/Error404.js';
 
 let dataLoadingPromise = null;
 let router = null;
-let searchInput = null;
+let searchBox = null;
 
 function ensureDataLoaded() {
     if (!dataLoadingPromise) {
@@ -36,16 +37,17 @@ function resolveRoute(request) {
         case 'home':
             return { View: Home, params: {}, needsData: false };
         case 'heroes':
+            // #/heroes/2 (ancien format) reste accepté
             return {
                 View: HeroesList,
-                params: { page: id || queryParams.page, publisher: queryParams.publisher || null },
+                params: { ...queryParams, query: '', page: id || queryParams.page },
                 needsData: true,
                 isList: true
             };
         case 'search':
             return {
                 View: HeroesList,
-                params: { page: queryParams.page, publisher: queryParams.publisher || null, query: queryParams.q || '' },
+                params: { ...queryParams, query: queryParams.q || '' },
                 needsData: true,
                 isList: true
             };
@@ -92,47 +94,14 @@ function updateFavoriteCounter({ flash = false } = {}) {
 }
 
 function setupSearch() {
-    searchInput = document.getElementById('search-input');
-    if (!searchInput) return;
-
-    const goToSearch = (query) => {
-        const onSearch = Utils.parseRequestURL().resource === 'search';
-        const target = query ? `#/search?q=${encodeURIComponent(query)}` : '#/heroes';
-        if (target === window.location.hash) return;
-        // Une seule entrée d'historique par recherche : les frappes suivantes la remplacent
-        if (onSearch) {
-            window.location.replace(target);
-        } else {
-            window.location.hash = target;
-        }
-    };
-
-    const debounced = Utils.debounce(goToSearch, CONFIG.ui.debounceSearchDelay);
-
-    searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.trim();
-        if (!query) {
-            debounced.cancel();
-            if (Utils.parseRequestURL().resource === 'search') goToSearch('');
-            return;
-        }
-        debounced(query);
-    });
-
-    searchInput.closest('form')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        debounced.cancel();
-        goToSearch(searchInput.value.trim());
-    });
+    const input = document.getElementById('search-input');
+    if (!input) return;
+    searchBox = new SearchBox({ input, ensureData: ensureDataLoaded });
 }
 
 function syncSearchInput(request) {
-    if (!searchInput) return;
-    const query = request.resource === 'search' ? (request.queryParams.q || '') : '';
-    // Ne pas réécrire le champ pendant la frappe (curseur et espaces finaux)
-    if (searchInput.value.trim() !== query) {
-        searchInput.value = query;
-    }
+    if (!searchBox) return;
+    searchBox.syncValue(request.resource === 'search' ? (request.queryParams.q || '') : '');
 }
 
 // Un seul écouteur pour tous les boutons ♥ de l'application
