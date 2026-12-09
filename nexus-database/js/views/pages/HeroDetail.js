@@ -4,25 +4,28 @@ import CONFIG from '../../config.js';
 import imageLoader from '../../services/ImageLoader.js';
 import Router from '../../router.js';
 import { renderFavoriteButton, heroImageSrc } from '../../components/heroCard.js';
+import { renderRadar } from '../../components/radar.js';
+import { STAT_KEYS, STAT_LABELS, totalPower, threatLevel } from '../../services/heroStats.js';
+import { extractAccent } from '../../services/accentColor.js';
+import { recordVisit } from '../../services/history.js';
+import { linkifyHeroes, relatedHeroes } from '../../services/linker.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
 import {
     translateAlignment, translateGender, translateRace, translateColor,
-    formatHeight, formatWeight, imperialTitle, displayValue
+    formatHeight, formatWeight, imperialTitle, displayValue, alignmentKey
 } from '../../services/i18n.js';
 
 const esc = Utils.escapeHtml;
 
-const STAT_LABELS = {
-    intelligence: 'Intelligence',
-    strength: 'Force',
-    speed: 'Vitesse',
-    durability: 'Durabilité',
-    power: 'Pouvoir',
-    combat: 'Combat'
-};
+const ALIGN_COLORS = { good: '#7ccc5a', bad: '#ff5c5c', neutral: '#e6b43c' };
+
+export const matricule = (id) => `#${String(id).padStart(4, '0')}`;
 
 class HeroDetail {
+    // Fourni par le module de scènes (phase 5) pour rapprocher les héros d'un même univers
+    static sceneOf = null;
+
     constructor({ id }) {
         this.rawId = id;
         this.heroId = parseInt(id, 10);
@@ -67,59 +70,117 @@ class HeroDetail {
 
         const hero = this.hero;
         this.title = hero.name;
+        const align = alignmentKey(hero.biography?.alignment);
+        const threat = threatLevel(hero);
+        const id = matricule(hero.id);
 
         return `
-            <section class="hero-detail">
-                <div class="hero-detail-header">
-                    <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
-                </div>
-
-                <div class="hero-detail-container">
-                    <div class="hero-detail-image">
-                        <img src="${esc(heroImageSrc(hero))}"
-                             alt="Portrait de ${esc(hero.name)}"
-                             class="hero-main-image lazy-load"
-                             data-src="${esc(heroImageSrc(hero))}"
-                             width="400" height="533"
-                             decoding="async">
-                        ${renderFavoriteButton(hero, { large: true })}
+            <section class="hero-detail dossier align-${align}" style="--hero-accent:${ALIGN_COLORS[align]}" data-hero-id="${hero.id}">
+                <div class="scene-host" aria-hidden="true"></div>
+                <div class="dossier-inner">
+                    <div class="dossier-topbar">
+                        <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
+                        <span class="dossier-id">DOSSIER ${id}</span>
                     </div>
 
-                    <div class="hero-detail-content">
-                        <h1 data-view-title>${esc(hero.name)}</h1>
-                        <p class="hero-alias">Alias : ${esc(hero.alias)}</p>
-                        <p class="hero-publisher">Éditeur : ${esc(hero.publisher)}</p>
+                    <div class="dossier-sheet">
+                        <p class="stamp" aria-hidden="true">CLASSIFIÉ</p>
 
-                        <div class="hero-stats">
-                            <h2>Statistiques de puissance</h2>
-                            ${this.renderStats(hero.stats || {})}
+                        <div class="hero-detail-container">
+                            <aside class="dossier-photo">
+                                <figure class="photo-frame">
+                                    <img src="${esc(heroImageSrc(hero))}"
+                                         alt="Portrait de ${esc(hero.name)}"
+                                         class="hero-main-image lazy-load"
+                                         data-src="${esc(heroImageSrc(hero))}"
+                                         width="400" height="533"
+                                         decoding="async">
+                                    <figcaption>Photo d'identification · ${id}</figcaption>
+                                </figure>
+                                ${renderFavoriteButton(hero, { large: true })}
+                                <div class="dossier-actions" data-slot="actions"></div>
+                            </aside>
+
+                            <div class="hero-detail-content">
+                                <header class="dossier-identity">
+                                    <p class="dossier-kicker">Sujet · matricule NX-${String(hero.id).padStart(4, '0')}</p>
+                                    <h1 data-view-title>${esc(hero.name)}</h1>
+                                    ${hero.biography?.fullName && hero.biography.fullName !== '-' && hero.biography.fullName !== hero.name
+                                        ? `<p class="hero-alias">${esc(hero.biography.fullName)}</p>` : ''}
+                                    <ul class="dossier-badges">
+                                        <li class="badge badge-align">${esc(translateAlignment(hero.biography?.alignment))}</li>
+                                        <li class="badge badge-threat threat-${threat.key}">Menace ${threat.label}</li>
+                                        <li class="badge badge-publisher">${esc(hero.publisher)}</li>
+                                    </ul>
+                                </header>
+
+                                ${this.renderStatsSection(hero, threat)}
+
+                                <div class="hero-info-sections">
+                                    ${this.renderBiographySection(hero.biography || {})}
+                                    ${this.renderAppearanceSection(hero.appearance || {})}
+                                    ${this.renderWorkSection(hero.work || {})}
+                                    ${this.renderConnectionsSection(hero.connections || {})}
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="hero-info-sections">
-                            ${this.renderBiographySection(hero.biography || {})}
-                            ${this.renderAppearanceSection(hero.appearance || {})}
-                            ${this.renderWorkSection(hero.work || {})}
-                            ${this.renderConnectionsSection(hero.connections || {})}
-                        </div>
-
+                        ${this.renderRelated(hero)}
                         ${this.renderRatingSection()}
                     </div>
                 </div>
             </section>`;
     }
 
-    renderStats(stats) {
-        return `<ul class="stat-list">${Object.entries(STAT_LABELS).map(([key, label]) => {
-            const value = Math.max(0, Math.min(100, stats[key] || 0));
-            return `
-                <li class="stat">
-                    <div class="stat-head">
-                        <span class="stat-label">${label}</span>
-                        <span class="stat-value">${value}<span class="stat-max">/100</span></span>
+    renderStatsSection(hero, threat) {
+        const stats = hero.stats || {};
+        const total = totalPower(hero);
+        const threatText = threat.key === 'unknown'
+            ? 'Niveau de menace : données insuffisantes pour l\'évaluer.'
+            : `Niveau de menace : <strong>${threat.label}</strong> · ${threat.description} (indice ${Math.round(threat.score * 100)}/100)`;
+
+        return `
+            <section class="hero-stats" aria-labelledby="stats-title">
+                <h2 id="stats-title">Profil de puissance</h2>
+                <div class="stats-layout">
+                    <div class="radar-wrap">${renderRadar([{ stats, color: 'var(--hero-accent)', label: hero.name }])}</div>
+                    <div>
+                        <ul class="stat-list">${STAT_KEYS.map((key, i) => {
+                            const value = Math.max(0, Math.min(100, stats[key] || 0));
+                            return `
+                                <li class="stat" style="--i:${i}">
+                                    <div class="stat-head">
+                                        <span class="stat-label">${STAT_LABELS[key]}</span>
+                                        <span class="stat-value" data-count="${value}">${value}<span class="stat-max">/100</span></span>
+                                    </div>
+                                    <div class="stat-bar" aria-hidden="true"><div class="stat-fill" style="--v:${value}%"></div></div>
+                                </li>`;
+                        }).join('')}</ul>
+                        <p class="stat-total">Puissance totale <strong data-count="${total}">${total}</strong><span class="stat-max">/600</span></p>
                     </div>
-                    <div class="stat-bar" aria-hidden="true"><div class="stat-fill" style="width:${value}%"></div></div>
-                </li>`;
-        }).join('')}</ul>`;
+                </div>
+                <p class="threat-line threat-${threat.key}">${threatText}</p>
+            </section>`;
+    }
+
+    renderRelated(hero) {
+        const related = relatedHeroes(hero, { sceneOf: HeroDetail.sceneOf });
+        if (related.length === 0) return '';
+        return `
+            <section class="related" aria-labelledby="related-title">
+                <h2 id="related-title">Dossiers liés</h2>
+                <ul class="related-list">
+                    ${related.map(other => `
+                        <li>
+                            <a class="related-card align-${alignmentKey(other.biography?.alignment)}" href="#/hero/${other.id}">
+                                <img src="${esc(heroImageSrc(other))}" alt="" width="120" height="160" loading="lazy" decoding="async">
+                                <span class="related-id">${matricule(other.id)}</span>
+                                <span class="related-name">${esc(other.name)}</span>
+                                <span class="related-meta">${esc(other.publisher)}</span>
+                            </a>
+                        </li>`).join('')}
+                </ul>
+            </section>`;
     }
 
     renderRatingSummary() {
@@ -149,13 +210,16 @@ class HeroDetail {
     }
 
     renderRatingSection() {
+        return `<section class="rating-section" aria-labelledby="rating-title">${this.renderRatingInner()}</section>`;
+    }
+
+    renderRatingInner() {
         const ratings = HeroProvider.getRatings(this.hero.id);
         // Plus récents en premier
         const ordered = [...ratings].reverse();
 
         return `
-            <div class="rating-section">
-                <h2>Notation</h2>
+                <h2 id="rating-title">Notation</h2>
                 <div class="rating-summary" id="rating-summary">${this.renderRatingSummary()}</div>
 
                 <form class="rating-form" id="rating-form" novalidate>
@@ -184,8 +248,7 @@ class HeroDetail {
                 <div class="ratings-list" ${ordered.length ? '' : 'hidden'}>
                     <h3>Avis récents</h3>
                     <ul id="ratings-items">${ordered.map(r => HeroDetail.renderRatingItem(r)).join('')}</ul>
-                </div>
-            </div>`;
+                </div>`;
     }
 
     afterRender() {
@@ -194,6 +257,20 @@ class HeroDetail {
 
         imageLoader.observeAll(appElement);
         this.attachRatingForm(appElement);
+        recordVisit(this.hero.id);
+        this.applyAccent(appElement);
+    }
+
+    // Couleur d'accent tirée du portrait, appliquée une fois l'image chargée
+    async applyAccent(root) {
+        const section = root.querySelector('.dossier');
+        const img = root.querySelector('.hero-main-image');
+        if (!section || !img) return;
+        const color = await extractAccent(img, this.hero.id);
+        if (color && section.isConnected) {
+            section.style.setProperty('--hero-accent', color);
+            section.classList.add('has-accent');
+        }
     }
 
     attachRatingForm(root) {
@@ -239,6 +316,15 @@ class HeroDetail {
             <div class="info-item ${full ? 'full-width' : ''}">
                 <span class="info-label">${esc(label)}</span>
                 <span class="info-value" ${title ? `title="${esc(title)}"` : ''}>${esc(displayValue(value))}${title ? '<span class="visually-hidden"> (' + esc(title) + ')</span>' : ''}</span>
+            </div>`;
+    }
+
+    // Les noms présents dans la base deviennent des liens vers leur dossier
+    linkedItem(label, text) {
+        return `
+            <div class="info-item full-width">
+                <span class="info-label">${esc(label)}</span>
+                <span class="info-value">${text && text !== '-' ? linkifyHeroes(text, { excludeId: this.hero.id }) : esc(displayValue(text))}</span>
             </div>`;
     }
 
@@ -288,8 +374,8 @@ class HeroDetail {
             <div class="info-section connections-section">
                 <h2>Connexions</h2>
                 <div class="info-grid">
-                    ${this.infoItem("Groupe d'affiliation", c.groupAffiliation, { full: true })}
-                    ${this.infoItem('Proches', c.relatives, { full: true })}
+                    ${this.linkedItem("Groupe d'affiliation", c.groupAffiliation)}
+                    ${this.linkedItem('Proches', c.relatives)}
                 </div>
             </div>`;
     }

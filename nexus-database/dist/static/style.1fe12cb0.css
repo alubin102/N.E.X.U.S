@@ -23,6 +23,11 @@
     --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.7);
     --shadow-lift: 0 20px 50px rgba(0, 0, 0, 0.85);
     --glow: 0 0 14px rgba(124, 204, 90, 0.25);
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    --threat-alpha: #7ccc5a;
+    --threat-beta: #d4c24a;
+    --threat-gamma: #ff9a3c;
+    --threat-omega: #ff5c5c;
 }
 
 html,
@@ -1116,44 +1121,6 @@ section {
     51%, to { border-color: transparent; }
 }
 
-/* Network Scan */
-.network-scan,
-.scan-header,
-.scan-status,
-.scan-content,
-.scan-item,
-.scan-label,
-.publisher-badges,
-.badge,
-.badge:hover,
-.badge-count,
-.badge.muted,
-.gender-stats,
-.stat-mini,
-.mini-label,
-.mini-value,
-.top-heroes-list,
-.top-heroes-list li,
-.top-heroes-list li:hover,
-.rank,
-.top-heroes-list .name,
-.top-heroes-list .score,
-.commands-grid,
-.command-item,
-.command-item:hover,
-.cmd-icon,
-.cmd-text,
-.cmd-text strong {
-    display: none;
-}
-
-/* Responsive Design */
-@media (max-width: 900px) {
-    .commands-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 /* ── HERO DETAIL INFO SECTIONS ── */
 
 .hero-info-sections {
@@ -2072,5 +2039,452 @@ html[data-motion="reduced"] .skeleton-line {
         left: 0.75rem;
         right: 0.75rem;
         margin-top: 4px;
+    }
+}
+
+/* ── FICHE : DOSSIER CLASSIFIÉ ── */
+.dossier {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-top: 3px solid var(--hero-accent);
+}
+
+.dossier.align-good { --align-color: #7ccc5a; }
+.dossier.align-bad { --align-color: #ff5c5c; }
+.dossier.align-neutral { --align-color: #e6b43c; }
+
+.scene-host {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.dossier-inner {
+    position: relative;
+}
+
+.dossier-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+.dossier-id {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--hero-accent);
+    font-size: 0.9rem;
+}
+
+.dossier-sheet {
+    position: relative;
+}
+
+.stamp {
+    position: absolute;
+    top: -0.2rem;
+    right: 0.4rem;
+    z-index: 3;
+    padding: 0.15rem 0.8rem 0;
+    border: 4px double #ff6b6b;
+    color: #ff6b6b;
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+    letter-spacing: 0.16em;
+    line-height: 1.1;
+    transform: rotate(-11deg);
+    opacity: 0.9;
+    background: rgba(4, 9, 14, 0.72);
+    pointer-events: none;
+    text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+    animation: stamp-in 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s both;
+}
+
+@keyframes stamp-in {
+    0% { opacity: 0; transform: rotate(-24deg) scale(2.4); }
+    60% { opacity: 1; transform: rotate(-9deg) scale(0.94); }
+    100% { opacity: 0.9; transform: rotate(-11deg) scale(1); }
+}
+
+.hero-detail-container {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+}
+
+.dossier-photo {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+}
+
+.photo-frame {
+    position: relative;
+    padding: 8px;
+    border: 1px solid var(--line-strong);
+    background: rgba(4, 9, 14, 0.75);
+}
+
+.photo-frame::before,
+.photo-frame::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: var(--hero-accent);
+    border-style: solid;
+    pointer-events: none;
+}
+
+.photo-frame::before {
+    top: -2px;
+    left: -2px;
+    border-width: 3px 0 0 3px;
+}
+
+.photo-frame::after {
+    right: -2px;
+    bottom: -2px;
+    border-width: 0 3px 3px 0;
+}
+
+.photo-frame .hero-main-image {
+    display: block;
+    height: auto;
+    border: none;
+    box-shadow: none;
+}
+
+.photo-frame figcaption {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.dossier-photo .favorite-btn.large {
+    margin-top: 0;
+}
+
+.dossier-actions:empty {
+    display: none;
+}
+
+.dossier-identity {
+    display: grid;
+    gap: 0.35rem;
+    padding-right: clamp(0px, 14vw, 180px);
+}
+
+.dossier-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.dossier-identity h1 {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--text-main);
+    text-shadow: 0 0 22px color-mix(in srgb, var(--hero-accent) 45%, transparent);
+}
+
+.dossier-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin-top: 0.3rem;
+}
+
+.badge {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    background: rgba(4, 9, 14, 0.8);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.badge-align {
+    border-color: var(--align-color);
+    color: var(--align-color);
+}
+
+.badge-threat,
+.threat-line strong {
+    color: var(--threat-color, var(--text-main));
+}
+
+.badge-threat {
+    border-color: var(--threat-color, var(--line-strong));
+}
+
+.threat-alpha { --threat-color: var(--threat-alpha); }
+.threat-beta { --threat-color: var(--threat-beta); }
+.threat-gamma { --threat-color: var(--threat-gamma); }
+.threat-omega { --threat-color: var(--threat-omega); }
+
+.badge-threat.threat-omega {
+    box-shadow: 0 0 12px rgba(255, 92, 92, 0.45);
+}
+
+.hero-stats h2,
+.related h2,
+.rating-section h2 {
+    margin-bottom: 0.75rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hero-accent, var(--accent));
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.stats-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    gap: 1.2rem;
+    align-items: center;
+}
+
+.radar-wrap {
+    display: grid;
+    place-items: center;
+}
+
+.radar {
+    width: 100%;
+    height: auto;
+    max-width: 300px;
+    overflow: visible;
+}
+
+.radar-ring {
+    fill: none;
+    stroke: rgba(180, 210, 160, 0.16);
+    stroke-width: 1;
+}
+
+.radar-ring:last-child {
+    stroke: rgba(180, 210, 160, 0.3);
+}
+
+.radar-axis {
+    stroke: rgba(180, 210, 160, 0.14);
+    stroke-dasharray: 2 4;
+}
+
+.radar-series {
+    transform-origin: 160px 160px;
+    animation: radar-grow 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) calc(0.35s + var(--series-index) * 0.2s) both;
+}
+
+.radar-shape {
+    fill: color-mix(in srgb, var(--series-color) 24%, transparent);
+    stroke: var(--series-color);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--series-color) 60%, transparent));
+}
+
+.radar-dot {
+    fill: var(--series-color);
+}
+
+.radar-label {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+}
+
+.radar-label-value {
+    fill: var(--text-main);
+    font-weight: 700;
+}
+
+@keyframes radar-grow {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.stat-fill {
+    width: var(--v, 0%);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--hero-accent, var(--accent)) 45%, transparent), var(--hero-accent, var(--accent)));
+    box-shadow: 0 0 6px var(--hero-accent, var(--accent));
+    transform-origin: left center;
+    animation: bar-fill 0.6s ease calc(var(--i, 0) * 0.08s) both;
+}
+
+@keyframes bar-fill {
+    from { transform: scaleX(0); }
+}
+
+.stat-total {
+    margin-top: 0.4rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--line);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.stat-total strong {
+    margin-left: auto;
+    color: var(--text-main);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.threat-line {
+    margin-top: 0.8rem;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.info-section {
+    border-left-color: color-mix(in srgb, var(--hero-accent, var(--accent)) 70%, transparent);
+}
+
+.info-section h2 {
+    color: var(--hero-accent, var(--accent));
+}
+
+.dossier-link {
+    color: var(--hero-accent, var(--accent));
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+}
+
+.dossier-link:hover {
+    text-decoration-style: solid;
+}
+
+.related,
+.dossier .rating-section {
+    margin-top: 1.4rem;
+    background-color: rgba(4, 9, 14, 0.78);
+    border: 1px solid var(--line);
+    padding: 1rem;
+}
+
+.related-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.8rem;
+}
+
+.related-card {
+    --align-color: var(--accent);
+    display: grid;
+    gap: 0.15rem;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--align-color);
+    background: rgba(4, 9, 14, 0.85);
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.related-card.align-bad { --align-color: #ff5c5c; }
+.related-card.align-neutral { --align-color: #e6b43c; }
+
+.related-card:hover {
+    border-color: var(--align-color);
+    transform: translateY(-2px);
+}
+
+.related-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    background: var(--bg-card);
+}
+
+.related-id {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+}
+
+.related-name {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+}
+
+.related-meta {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+html[data-motion="reduced"] .stamp,
+html[data-motion="reduced"] .radar-series,
+html[data-motion="reduced"] .stat-fill {
+    animation: none;
+}
+
+@media (max-width: 1000px) {
+    .hero-detail-container {
+        grid-template-columns: 1fr;
+    }
+
+    .dossier-photo {
+        max-width: 340px;
+        margin: 0 auto;
+        width: 100%;
+    }
+}
+
+@media (max-width: 720px) {
+    .stats-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .radar {
+        max-width: 260px;
+    }
+
+    .stamp {
+        font-size: 1.3rem;
+        top: -0.4rem;
+        right: 0;
+        border-width: 3px;
+    }
+
+    .dossier-identity {
+        padding-right: 0;
+    }
+
+    .dossier-photo {
+        max-width: 240px;
+    }
+
+    .related-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
     }
 }
