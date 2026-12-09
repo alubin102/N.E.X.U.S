@@ -157,7 +157,6 @@ a {
 }
 
 #search-input:focus {
-    outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(124, 204, 90, 0.12), var(--glow);
 }
@@ -802,7 +801,6 @@ section {
 }
 
 #rating-comment:focus {
-    outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(124, 204, 90, 0.1);
 }
@@ -1066,12 +1064,13 @@ section {
     background-color: var(--accent);
     vertical-align: text-bottom;
     margin-left: 6px;
-    animation: blink 1.2s step-end infinite;
+    animation: blink 1.2s step-end 6;
     box-shadow: var(--glow);
 }
 
 .blink-text {
-    animation: pulse-opacity 2s ease-in-out infinite;
+    /* Trois cycles puis le texte reste fixe (WCAG 2.2.2) */
+    animation: pulse-opacity 2s ease-in-out 3;
     color: var(--accent);
 }
 
@@ -1101,7 +1100,7 @@ section {
 /* Typing text animation */
 .typing-text {
     display: inline-block;
-    animation: typing 3.5s steps(45, end), blink-typing 0.75s step-end infinite;
+    animation: typing 3.5s steps(45, end), blink-typing 0.75s step-end 6;
     white-space: nowrap;
     overflow: hidden;
     border-right: 3px solid var(--accent);
@@ -1681,4 +1680,68 @@ img.lazy-error {
 
 #search-container {
     margin: 0;
+}
+
+/* ── FOCUS ── */
+/* Un seul style de focus clavier, néon, pour tout élément interactif */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(4, 9, 14, 0.9), 0 0 16px 4px var(--accent-glow, rgba(124, 204, 90, 0.55));
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline-offset: 1px;
+}
+
+/* Titres et conteneurs focalisés par programme : repère discret, pas d'anneau */
+[tabindex="-1"]:focus {
+    outline: none;
+}
+
+[tabindex="-1"]:focus-visible {
+    outline: 1px dashed var(--line-strong);
+    outline-offset: 6px;
+    box-shadow: none;
+}
+
+/* ── NIVEAUX D'ANIMATION ── */
+/* reduced : pas de frappe, de clignotement, de parallax ni de glitch ; fondus courts seulement */
+html[data-motion="reduced"] .typing-text,
+html[data-motion="none"] .typing-text {
+    animation: none;
+    border-right-color: transparent;
+    width: auto;
+}
+
+html[data-motion="reduced"] .cursor,
+html[data-motion="reduced"] .blink-text,
+html[data-motion="reduced"] img[data-src],
+html[data-motion="reduced"] img.lazy-load {
+    animation: none;
+}
+
+html[data-motion="reduced"] section {
+    animation-name: fade-in;
+    animation-duration: 0.2s;
+}
+
+html[data-motion="reduced"] .hero-card:hover,
+html[data-motion="reduced"] .btn:hover,
+html[data-motion="reduced"] #main-nav a:hover {
+    transform: none;
+}
+
+html[data-motion="none"] *,
+html[data-motion="none"] *::before,
+html[data-motion="none"] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
 }

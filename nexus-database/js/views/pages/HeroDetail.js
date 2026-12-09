@@ -6,6 +6,10 @@ import Router from '../../router.js';
 import { renderFavoriteButton, heroImageSrc } from '../../components/heroCard.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
+import {
+    translateAlignment, translateGender, translateRace, translateColor,
+    formatHeight, formatWeight, imperialTitle, displayValue
+} from '../../services/i18n.js';
 
 const esc = Utils.escapeHtml;
 
@@ -234,7 +238,7 @@ class HeroDetail {
         return `
             <div class="info-item ${full ? 'full-width' : ''}">
                 <span class="info-label">${esc(label)}</span>
-                <span class="info-value" ${title ? `title="${esc(title)}"` : ''}>${esc(value || '-')}</span>
+                <span class="info-value" ${title ? `title="${esc(title)}"` : ''}>${esc(displayValue(value))}${title ? '<span class="visually-hidden"> (' + esc(title) + ')</span>' : ''}</span>
             </div>`;
     }
 
@@ -244,11 +248,11 @@ class HeroDetail {
                 <h2>Biographie</h2>
                 <div class="info-grid">
                     ${this.infoItem('Nom complet', b.fullName)}
-                    ${this.infoItem('Alter ego', b.alterEgos)}
+                    ${this.infoItem('Alter ego', /^no alter egos/i.test(b.alterEgos || '') ? 'Aucun' : b.alterEgos)}
                     ${this.infoItem('Première apparition', b.firstAppearance)}
                     ${this.infoItem('Lieu de naissance', b.placeOfBirth)}
                     ${this.infoItem('Éditeur', b.publisher)}
-                    ${this.infoItem('Alignement', b.alignment)}
+                    ${this.infoItem('Alignement', translateAlignment(b.alignment))}
                 </div>
             </div>`;
     }
@@ -258,12 +262,12 @@ class HeroDetail {
             <div class="info-section appearance-section">
                 <h2>Apparence</h2>
                 <div class="info-grid">
-                    ${this.infoItem('Genre', a.gender)}
-                    ${this.infoItem('Race', a.race)}
-                    ${this.infoItem('Couleur des yeux', a.eyeColor)}
-                    ${this.infoItem('Couleur des cheveux', a.hairColor)}
-                    ${this.infoItem('Taille', a.height)}
-                    ${this.infoItem('Poids', a.weight)}
+                    ${this.infoItem('Genre', translateGender(a.gender))}
+                    ${this.infoItem('Espèce', translateRace(a.race))}
+                    ${this.infoItem('Couleur des yeux', translateColor(a.eyeColor))}
+                    ${this.infoItem('Couleur des cheveux', translateColor(a.hairColor))}
+                    ${this.infoItem('Taille', formatHeight(a.heightMetric), { title: imperialTitle(a.height) })}
+                    ${this.infoItem('Poids', formatWeight(a.weightMetric), { title: imperialTitle(a.weight) })}
                 </div>
             </div>`;
     }

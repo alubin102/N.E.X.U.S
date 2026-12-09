@@ -271,8 +271,8 @@ const CSS = `
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 function prefersReducedMotion() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        || document.documentElement.dataset.motion === 'none';
+    const level = document.documentElement.dataset.motion;
+    return level ? level !== 'full' : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function alreadySeen() {

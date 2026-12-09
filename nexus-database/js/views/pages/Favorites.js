@@ -75,7 +75,7 @@ class Favorites {
             announce(count === 0 ? 'Plus aucun favori.' : Favorites.countText(count));
         };
 
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced = document.documentElement.dataset.motion === 'none';
         if (reduced) {
             finish();
             return;

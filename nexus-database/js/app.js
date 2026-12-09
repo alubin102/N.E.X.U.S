@@ -4,6 +4,7 @@ import CONFIG from './config.js';
 import Router from './router.js';
 import { runLoader } from './loader.js';
 import { syncFavoriteButtons } from './components/heroCard.js';
+import { apply as applyPrefs } from './services/prefs.js';
 
 import Home from './views/pages/Home.js';
 import HeroesList from './views/pages/HeroesList.js';
@@ -182,6 +183,14 @@ async function start() {
         }
     });
 
+    // Lien d'évitement : le hash sert au routage, on déplace donc le focus à la main
+    document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = appElement.querySelector('[data-view-title]') || appElement;
+        target.setAttribute('tabindex', '-1');
+        target.focus();
+    });
+
     // Retour vers la liste d'origine (page, filtre, recherche) depuis une fiche
     document.addEventListener('click', (e) => {
         const back = e.target.closest('[data-back-to-list]');
@@ -200,6 +209,9 @@ async function start() {
         document.documentElement.style.overflow = '';
     }
 }
+
+// Préférences (animation, thème) posées avant tout affichage
+applyPrefs();
 
 // Les données sont demandées dès l'exécution du script, en parallèle du reste
 ensureDataLoaded();
