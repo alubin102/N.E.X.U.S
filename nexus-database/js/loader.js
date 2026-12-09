@@ -1,12 +1,16 @@
+import CONFIG from './config.js';
+
+// Écran de boot. Les textes sont liés aux vraies données (nombre de dossiers,
+// niveau d'accréditation). Il est passable (Échap, Entrée, clic) et ne s'affiche
+// qu'une fois par session.
 const SEQUENCES = [
-    { label: 'INIT SYSTÈME',         msg: 'Initialisation des protocoles de sécurité...',  duration: 180 },
-    { label: 'AUTH NIVEAU 5',         msg: 'Vérification des accréditations opérateur...',  duration: 160 },
-    { label: 'ACCÈS BASE DE DONNÉES', msg: 'Connexion aux serveurs NEXUS — chiffrement AES-256...', duration: 200 },
-    { label: 'CHARGEMENT AGENTS',     msg: 'Récupération des dossiers classifiés (1 247 entrées)...', duration: 240 },
-    { label: 'DÉCHIFFREMENT',         msg: 'Déchiffrement des profils biométriques...', duration: 190 },
-    { label: 'SYNCHRONISATION',       msg: 'Synchronisation index opérationnel...', duration: 160 },
-    { label: 'CALIBRATION',           msg: 'Calibrage des capteurs — validation intégrité données...', duration: 140 },
-    { label: 'SYSTÈME EN LIGNE',      msg: 'NEXUS opérationnel — accès autorisé.', duration: 80 },
+    { label: 'INIT SYSTÈME', msg: () => 'Initialisation des protocoles de sécurité...', duration: 180 },
+    { label: `AUTH NIVEAU ${CONFIG.app.clearance}`, msg: () => 'Vérification des accréditations opérateur...', duration: 160 },
+    { label: 'ACCÈS BASE DE DONNÉES', msg: () => 'Connexion aux serveurs NEXUS, canal chiffré...', duration: 200 },
+    { label: 'CHARGEMENT AGENTS', msg: ({ count }) => `Récupération des dossiers classifiés (${count.toLocaleString('fr-FR')} entrées)...`, duration: 240, waitData: true },
+    { label: 'DÉCHIFFREMENT', msg: () => 'Déchiffrement des profils biométriques...', duration: 190 },
+    { label: 'SYNCHRONISATION', msg: () => 'Synchronisation de l\'index opérationnel...', duration: 160 },
+    { label: 'SYSTÈME EN LIGNE', msg: () => 'NEXUS opérationnel : accès autorisé.', duration: 80 }
 ];
 
 const CSS = `
@@ -66,7 +70,7 @@ const CSS = `
     font-size: 0.68rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #4a7a48;
+    color: #7a9e78;
 }
 
 .nb-hero-image {
@@ -166,7 +170,7 @@ const CSS = `
 .nb-log {
     font-size: 0.72rem;
     letter-spacing: 0.05em;
-    color: #4a7a48;
+    color: #7a9e78;
     min-height: 4.5em;
     display: flex;
     flex-direction: column;
@@ -186,7 +190,7 @@ const CSS = `
 }
 
 .nb-log-text {
-    color: #5a8a58;
+    color: #8fb88c;
 }
 
 .nb-log-line.nb-ok .nb-log-text {
@@ -213,7 +217,7 @@ const CSS = `
     font-size: 0.66rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #3a6a38;
+    color: #7a9e78;
 }
 
 .nb-stat strong {
@@ -242,6 +246,19 @@ const CSS = `
     100% { opacity: 0; pointer-events: none; }
 }
 
+#nexus-boot .nb-skip {
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7a9e78;
+    text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nexus-boot *, #nexus-boot { animation: none !important; transition: none !important; }
+    #nexus-boot.nb-done { opacity: 0; transition: opacity 0.2s linear !important; }
+}
+
 @media (max-width: 480px) {
     .nb-inner { gap: 1.4rem; }
     .nb-title { font-size: 2.4rem; letter-spacing: 0.22em; }
@@ -250,6 +267,30 @@ const CSS = `
 }
 `;
 
+
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function prefersReducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        || document.documentElement.dataset.motion === 'none';
+}
+
+function alreadySeen() {
+    try {
+        return sessionStorage.getItem(CONFIG.storage.bootSeen) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function markSeen() {
+    try {
+        sessionStorage.setItem(CONFIG.storage.bootSeen, '1');
+    } catch {
+        // stockage indisponible : le boot sera rejoué, sans gravité
+    }
+}
+
 function buildLoader() {
     const style = document.createElement('style');
     style.textContent = CSS;
@@ -257,6 +298,10 @@ function buildLoader() {
 
     const el = document.createElement('div');
     el.id = 'nexus-boot';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Démarrage de N.E.X.U.S.');
+    el.tabIndex = -1;
     el.innerHTML = `
         <div class="nb-inner">
             <div class="nb-brand">
@@ -269,14 +314,14 @@ function buildLoader() {
                     <span class="nb-seq-label" id="nb-seq-label">INIT SYSTÈME</span>
                     <span class="nb-pct" id="nb-pct">0%</span>
                 </div>
-                <div class="nb-bar-wrap">
+                <div class="nb-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Démarrage">
                     <div class="nb-bar-fill" id="nb-fill"></div>
                     <div class="nb-bar-segments" id="nb-segs"></div>
                 </div>
             </div>
 
             <div class="nb-log-section">
-                <div class="nb-log" id="nb-log">
+                <div class="nb-log" id="nb-log" aria-hidden="true">
                     <div class="nb-log-line">
                         <span class="nb-log-prefix">&gt;</span>
                         <span class="nb-log-text">En attente de connexion...<span class="nb-cursor"></span></span>
@@ -285,14 +330,14 @@ function buildLoader() {
             </div>
 
             <div class="nb-status-row">
-                <div class="nb-stat">Protocole<strong id="nb-proto">—</strong></div>
+                <div class="nb-stat">Accréditation<strong>NIVEAU ${CONFIG.app.clearance}</strong></div>
                 <div class="nb-stat">Agents indexés<strong id="nb-agents">—</strong></div>
                 <div class="nb-stat">Statut<strong id="nb-status">EN ATTENTE</strong></div>
             </div>
+            <p class="nb-skip">Échap, Entrée ou clic pour passer</p>
         </div>
     `;
 
-    // Build bar segments
     const segsEl = el.querySelector('#nb-segs');
     SEQUENCES.forEach(() => {
         const s = document.createElement('div');
@@ -304,133 +349,89 @@ function buildLoader() {
     return el;
 }
 
-function runSequence(el, seqIdx, globalPctStart, resolve) {
-    if (seqIdx >= SEQUENCES.length) {
-        resolve();
-        return;
+function setProgress(el, pct) {
+    el.querySelector('#nb-fill').style.width = `${pct}%`;
+    el.querySelector('#nb-pct').textContent = `${Math.round(pct)}%`;
+    el.querySelector('.nb-bar-wrap').setAttribute('aria-valuenow', String(Math.round(pct)));
+}
+
+async function playSequences(el, ctx, isSkipped) {
+    for (let i = 0; i < SEQUENCES.length; i += 1) {
+        if (isSkipped()) return;
+        const seq = SEQUENCES[i];
+
+        if (seq.waitData) {
+            // Le compteur attend les vraies données (au plus 4 s, sinon valeur attendue)
+            ctx.count = await Promise.race([ctx.dataReady, wait(4000).then(() => null)])
+                .then(heroes => (Array.isArray(heroes) && heroes.length) || CONFIG.api.maxHeroId)
+                .catch(() => CONFIG.api.maxHeroId);
+            el.querySelector('#nb-agents').textContent = ctx.count.toLocaleString('fr-FR');
+        }
+
+        el.querySelector('#nb-seq-label').textContent = seq.label;
+        el.querySelector('#nb-status').textContent = seq.label;
+
+        const line = document.createElement('div');
+        line.className = 'nb-log-line nb-ok';
+        line.innerHTML = '<span class="nb-log-prefix">&gt;</span><span class="nb-log-text"></span>';
+        line.querySelector('.nb-log-text').textContent = seq.msg(ctx);
+        el.querySelector('#nb-log').appendChild(line);
+
+        const start = (100 * i) / SEQUENCES.length;
+        const end = (100 * (i + 1)) / SEQUENCES.length;
+        const steps = 8;
+        for (let step = 1; step <= steps; step += 1) {
+            if (isSkipped()) return;
+            await wait(seq.duration / steps);
+            setProgress(el, start + ((end - start) * step) / steps);
+        }
+        await wait(80);
+    }
+}
+
+export async function runLoader({ dataReady = Promise.resolve(null) } = {}) {
+    if (alreadySeen()) return;
+    markSeen();
+
+    const el = buildLoader();
+    const reduced = prefersReducedMotion();
+    let skipped = false;
+    let resolveSkip;
+    const skipPromise = new Promise(resolve => { resolveSkip = resolve; });
+
+    const skip = () => {
+        skipped = true;
+        resolveSkip();
+    };
+    const onKey = (e) => {
+        if (e.key === 'Escape' || e.key === 'Enter') {
+            e.preventDefault();
+            skip();
+        }
+    };
+    document.addEventListener('keydown', onKey);
+    el.addEventListener('click', skip);
+    el.focus();
+
+    const ctx = { dataReady, count: CONFIG.api.maxHeroId };
+
+    if (reduced) {
+        // Mouvement réduit : pas de séquence animée, un état final puis un fondu court
+        ctx.count = await Promise.race([dataReady, wait(1500)])
+            .then(heroes => (Array.isArray(heroes) && heroes.length) || CONFIG.api.maxHeroId)
+            .catch(() => CONFIG.api.maxHeroId);
+        el.querySelector('#nb-agents').textContent = ctx.count.toLocaleString('fr-FR');
+        el.querySelector('#nb-status').textContent = 'EN LIGNE';
+        setProgress(el, 100);
+        await Promise.race([wait(500), skipPromise]);
+    } else {
+        await Promise.race([playSequences(el, ctx, () => skipped), skipPromise]);
+        if (!skipped) await Promise.race([wait(400), skipPromise]);
     }
 
-    const seq = SEQUENCES[seqIdx];
-    const globalPctEnd = 100 * (seqIdx + 1) / SEQUENCES.length;
-    const increment = (globalPctEnd - globalPctStart) / 10;
-    const steps = 8;
-    const stepDelay = seq.duration / steps;
-
-    document.getElementById('nb-seq-label').textContent = seq.label;
-    document.getElementById('nb-status').textContent = seq.label;
-
-    const logEl = document.getElementById('nb-log');
-    const logLine = document.createElement('div');
-    logLine.className = 'nb-log-line nb-ok';
-    logLine.innerHTML = `<span class="nb-log-prefix">&gt;</span><span class="nb-log-text">${seq.msg}</span>`;
-    logEl.appendChild(logLine);
-
-    let step = 0;
-    let pct = globalPctStart;
-    const t = setInterval(() => {
-        step++;
-        pct = Math.min(globalPctStart + increment * step, globalPctEnd);
-        document.getElementById('nb-fill').style.width = pct + '%';
-        document.getElementById('nb-pct').textContent = Math.round(pct) + '%';
-
-        if (step >= steps) {
-            clearInterval(t);
-            setTimeout(() => {
-                runSequence(el, seqIdx + 1, globalPctEnd, resolve);
-            }, 80);
-        }
-    }, stepDelay);
-}
-
-export function runLoader() {
-    return new Promise(resolve => {
-        const el = buildLoader();
-        runSequence(el, 0, 0, () => {
-            setTimeout(() => {
-                el.classList.add('nb-done');
-                setTimeout(() => {
-                    el.remove();
-                    resolve();
-                }, 650);
-            }, 400);
-        });
-    });
-}
-
-export function showLoader(sequences = SEQUENCES, title = 'N.E.X.U.S.', duration = 0, heroImage = null) {
-    return new Promise(resolve => {
-        const style = document.createElement('style');
-        style.textContent = CSS;
-        document.head.appendChild(style);
-
-        const el = document.createElement('div');
-        el.id = 'nexus-boot';
-        el.innerHTML = `
-            <div class="nb-inner">
-                <div class="nb-brand">
-                    <div class="nb-title">${title}</div>
-                </div>
-                ${heroImage ? `<div class="nb-hero-image"><img src="${heroImage}" alt=""></div>` : ''}
-                <div class="nb-bar-section">
-                    <div class="nb-bar-header">
-                        <span class="nb-seq-label" id="nb-seq-label">Chargement...</span>
-                        <span class="nb-pct" id="nb-pct">0%</span>
-                    </div>
-                    <div class="nb-bar-wrap">
-                        <div class="nb-bar-fill" id="nb-fill"></div>
-                        <div class="nb-bar-segments" id="nb-segs"></div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        const segsEl = el.querySelector('#nb-segs');
-        sequences.forEach(() => {
-            const s = document.createElement('div');
-            s.className = 'nb-seg';
-            segsEl.appendChild(s);
-        });
-
-        document.body.prepend(el);
-
-        let seqIdx = 0;
-        const nextStep = (seqIdx, globalPctEnd) => {
-            if (seqIdx >= sequences.length) {
-                setTimeout(() => {
-                    el.classList.add('nb-done');
-                    setTimeout(() => {
-                        el.remove();
-                        resolve();
-                    }, 650);
-                }, 400);
-                return;
-            }
-
-            const seq = sequences[seqIdx];
-            const globalPctStart = 100 * seqIdx / sequences.length;
-            const increment = (globalPctEnd - globalPctStart) / 10;
-            const steps = 8;
-            const stepDelay = seq.duration / steps;
-
-            document.getElementById('nb-seq-label').textContent = seq.label;
-
-            let step = 0;
-            let pct = globalPctStart;
-            const t = setInterval(() => {
-                step++;
-                pct = Math.min(globalPctStart + increment * step, globalPctEnd);
-                document.getElementById('nb-fill').style.width = pct + '%';
-                document.getElementById('nb-pct').textContent = Math.round(pct) + '%';
-
-                if (step >= steps) {
-                    clearInterval(t);
-                    setTimeout(() => {
-                        nextStep(seqIdx + 1, globalPctEnd);
-                    }, 80);
-                }
-            }, stepDelay);
-        };
-
-        nextStep(0, 0);
-    });
+    document.removeEventListener('keydown', onKey);
+    if (skipped || reduced) el.style.animationDuration = '0.2s';
+    el.classList.add('nb-done');
+    await wait(skipped || reduced ? 220 : 650);
+    el.remove();
 }

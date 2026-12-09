@@ -1,31 +1,38 @@
 const CONFIG = {
     app: {
-        name: 'Super-Héros Directory',
-        version: '1.0.0',
-        description: 'Application de répertoire de super-héros avec notation et favoris'
+        name: 'N.E.X.U.S.',
+        version: '2.0.0',
+        repository: 'https://github.com/alubin102/N.E.X.U.S.',
+        operator: 'Antonin Lubin',
+        // Niveau d'accréditation affiché partout (boot, accueil)
+        clearance: 7
     },
-    
+
     api: {
-        baseUrl: 'https://www.superheroapi.com/api.php',
-        apiKey: '7bea7e85f7979785a2773ca78db33d53',
+        // Relais du Worker : la clé SuperHero API reste côté serveur
+        heroEndpoint: '/api/hero',
         maxHeroId: 731,
         requestBatchSize: 12,
         requestRetries: 2,
         retryDelay: 300,
         requestTimeout: 10000,
-        cacheVersion: 3
+        cacheVersion: 4
     },
-    
+
     storage: {
+        cache: 'hero_cache',
         favorites: 'hero_favorites',
         ratings: 'hero_ratings',
-        theme: 'app_theme'
+        history: 'nexus_history',
+        prefs: 'nexus_prefs',
+        bootSeen: 'nexus_boot_seen'
     },
 
     ui: {
         pageSize: 9,
         debounceSearchDelay: 500,
-        ratingMaxLength: 200
+        ratingMaxLength: 200,
+        historySize: 10
     }
 };
 

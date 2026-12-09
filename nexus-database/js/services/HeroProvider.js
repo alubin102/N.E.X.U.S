@@ -1,12 +1,11 @@
 import CONFIG from '../config.js';
 import heroesSnapshotUrl from '../../data/heroes.json';
+import { normalizePublisher } from '../data/publishers.mjs';
 
 export default class HeroProvider {
-    static apiKey = CONFIG.api.apiKey;
-    static baseUrl = CONFIG.api.baseUrl;
     static heroes = [];
-    static ratingsKey = 'hero_ratings';
-    static favoritesKey = 'hero_favorites';
+    static ratingsKey = CONFIG.storage.ratings;
+    static favoritesKey = CONFIG.storage.favorites;
     static favorites = HeroProvider.loadFavorites();
     static loadingPromise = null;
     static heroIndex = new Map();
@@ -129,8 +128,9 @@ export default class HeroProvider {
             );
 
             try {
+                // Relais du Worker : la clé de l'API n'est jamais exposée au navigateur
                 const response = await fetch(
-                    `${HeroProvider.baseUrl}/${HeroProvider.apiKey}/${id}`,
+                    `${CONFIG.api.heroEndpoint}/${encodeURIComponent(id)}`,
                     { signal: controller.signal }
                 );
                 if (response.ok) {
@@ -160,25 +160,37 @@ export default class HeroProvider {
     }
 
     static normalizeHero(apiHero) {
+        // L'instantané est déjà corrigé par scripts/normalize-heroes.mjs ; on repasse
+        // quand même ici pour les fiches venues directement de l'API.
+        const publisher = normalizePublisher(apiHero.biography?.publisher, {
+            groupAffiliation: apiHero.connections?.['group-affiliation'],
+            base: apiHero.work?.base,
+            placeOfBirth: apiHero.biography?.['place-of-birth']
+        });
+        const aliases = (apiHero.biography?.aliases || []).filter(a => a && a !== '-');
+
         return {
-                id: parseInt(apiHero.id),
+                id: parseInt(apiHero.id, 10),
                 name: apiHero.name || 'Inconnu',
                 alias: apiHero.biography?.['full-name'] || apiHero.name || 'Inconnu',
-                publisher: apiHero.biography?.publisher || 'Inconnu',
+                aliases,
+                publisher,
                 image: apiHero.image?.url || '',
                 biography: {
                     fullName: apiHero.biography?.['full-name'] || '-',
                     alterEgos: apiHero.biography?.['alter-egos'] || '-',
                     firstAppearance: apiHero.biography?.['first-appearance'] || '-',
                     placeOfBirth: apiHero.biography?.['place-of-birth'] || '-',
-                    publisher: apiHero.biography?.publisher || '-',
+                    publisher,
                     alignment: apiHero.biography?.alignment || '-'
                 },
                 appearance: {
                     gender: apiHero.appearance?.gender || '-',
                     race: apiHero.appearance?.race || '-',
                     height: apiHero.appearance?.height?.[0] || '-',
+                    heightMetric: apiHero.appearance?.height?.[1] || '-',
                     weight: apiHero.appearance?.weight?.[0] || '-',
+                    weightMetric: apiHero.appearance?.weight?.[1] || '-',
                     eyeColor: apiHero.appearance?.['eye-color'] || '-',
                     hairColor: apiHero.appearance?.['hair-color'] || '-'
                 },
@@ -278,18 +290,28 @@ export default class HeroProvider {
         return HeroProvider.favorites.has(heroId);
     }
 
+    // Les favoris gardent une copie du héros ; on préfère la version à jour de la base
     static getFavoriteHeroes() {
-        return Array.from(HeroProvider.favorites.values());
+        return Array.from(HeroProvider.favorites.entries())
+            .map(([id, stored]) => HeroProvider.getHeroById(id) || stored)
+            .filter(Boolean);
+    }
+
+    static getFavoriteCount() {
+        return HeroProvider.favorites.size;
     }
 
     static toggleFavorite(hero) {
-        if (HeroProvider.isFavorite(hero.id)) {
-            HeroProvider.removeFavorite(hero.id);
-            return false;
-        } else {
+        const isFavorite = !HeroProvider.isFavorite(hero.id);
+        if (isFavorite) {
             HeroProvider.addFavorite(hero);
-            return true;
+        } else {
+            HeroProvider.removeFavorite(hero.id);
         }
+        window.dispatchEvent(new CustomEvent('nexus:favorites', {
+            detail: { id: hero.id, isFavorite, count: HeroProvider.favorites.size }
+        }));
+        return isFavorite;
     }
 
     static addRating(heroId, score, comment = '') {
@@ -306,6 +328,7 @@ export default class HeroProvider {
         hero.ratings.push(rating);
         HeroProvider.updateAverageRating(heroId);
         HeroProvider.saveRatings();
+        return rating;
     }
 
     static getRatings(heroId) {

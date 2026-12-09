@@ -1,355 +1,293 @@
 import HeroProvider from '../../services/HeroProvider.js';
 import Utils from '../../services/Utils.js';
-import imageLoader, { getImageUrl } from '../../services/ImageLoader.js';
+import CONFIG from '../../config.js';
+import imageLoader from '../../services/ImageLoader.js';
+import Router from '../../router.js';
+import { renderFavoriteButton, heroImageSrc } from '../../components/heroCard.js';
+import { renderStars } from '../../components/stars.js';
+import { toast, announce } from '../../components/toast.js';
+
+const esc = Utils.escapeHtml;
+
+const STAT_LABELS = {
+    intelligence: 'Intelligence',
+    strength: 'Force',
+    speed: 'Vitesse',
+    durability: 'Durabilité',
+    power: 'Pouvoir',
+    combat: 'Combat'
+};
 
 class HeroDetail {
-    constructor(heroId) {
-        this.heroId = parseInt(heroId);
+    constructor({ id }) {
+        this.rawId = id;
+        this.heroId = parseInt(id, 10);
         this.hero = null;
+        this.title = 'Dossier';
     }
 
     async loadHeroData() {
+        if (!Number.isInteger(this.heroId) || this.heroId < 1) return null;
+
         this.hero = HeroProvider.getHeroById(this.heroId);
-        if (!this.hero) {
+        // L'API n'est interrogée que si la base locale est incomplète
+        const baseComplete = HeroProvider.getAllHeroes().length >= CONFIG.api.maxHeroId;
+        if (!this.hero && !baseComplete) {
             this.hero = await HeroProvider.fetchHeroById(this.heroId);
-            if (this.hero) {
-                HeroProvider.heroes.push(this.hero);
-            }
+            if (this.hero) HeroProvider.heroes.push(this.hero);
         }
-        if (this.hero) {
-            const ratings = HeroProvider.getRatings(this.hero.id) || [];
-            this.hero.averageRating = ratings.length > 0 
-                ? ratings.reduce((sum, r) => sum + r.score, 0) / ratings.length 
-                : 0;
-        }
-        
+        if (this.hero) HeroProvider.updateAverageRating(this.hero.id);
         return this.hero;
+    }
+
+    renderNotFound() {
+        const label = String(this.rawId || '').replace(/[^\w-]/g, '').slice(0, 12) || '?';
+        this.title = `Dossier #${label} introuvable`;
+        return `
+            <section class="error-404 dossier-missing">
+                <div class="error-container">
+                    <p class="error-code" aria-hidden="true">#${esc(label)}</p>
+                    <h1 data-view-title>DOSSIER #${esc(label)} INEXISTANT OU EFFACÉ</h1>
+                    <p>Aucune entrée de la base ne porte ce matricule. Le dossier a pu être détruit, ou n'a jamais existé.</p>
+                    <div class="error-actions">
+                        <a href="${esc(Router.lastListHash())}" class="btn btn-primary" data-back-to-list>Retour aux super-héros</a>
+                        <a href="#/" class="btn btn-secondary">Retour à l'accueil</a>
+                    </div>
+                </div>
+            </section>`;
     }
 
     async render() {
         await this.loadHeroData();
-        
-        if (!this.hero) {
-            const html = `
-                <div class="message error">
-                    Super-héro non trouvé
-                </div>
-            `;
-            return html;
-        }
+        if (!this.hero) return this.renderNotFound();
 
-        const isFav = HeroProvider.isFavorite(this.hero.id);
-        const ratings = HeroProvider.getRatings(this.hero.id) || [];
-        const avgRating = this.hero.averageRating || 0;
-        const stats = this.hero.stats || {};
-        const biography = this.hero.biography || {};
-        const appearance = this.hero.appearance || {};
-        const work = this.hero.work || {};
-        const connections = this.hero.connections || {};
+        const hero = this.hero;
+        this.title = hero.name;
 
-        const html = `
+        return `
             <section class="hero-detail">
                 <div class="hero-detail-header">
-                    <a href="#/heroes" class="back-link">← Retour aux super-héros</a>
+                    <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
                 </div>
-                
+
                 <div class="hero-detail-container">
                     <div class="hero-detail-image">
-                        <img 
-                            src="${getImageUrl(this.hero.image) || 'https://via.placeholder.com/400x500?text=No+Image'}"
-                            alt="${this.hero.name}"
-                            class="hero-main-image"
-                            loading="lazy"
-                            decoding="async"
-                        >
-                        <button class="favorite-btn large ${isFav ? 'active' : ''}" 
-                                data-hero-id="${this.hero.id}">
-                            ♥ ${isFav ? 'Retiré des favoris' : 'Ajouter aux favoris'}
-                        </button>
+                        <img src="${esc(heroImageSrc(hero))}"
+                             alt="Portrait de ${esc(hero.name)}"
+                             class="hero-main-image lazy-load"
+                             data-src="${esc(heroImageSrc(hero))}"
+                             width="400" height="533"
+                             decoding="async">
+                        ${renderFavoriteButton(hero, { large: true })}
                     </div>
 
                     <div class="hero-detail-content">
-                        <h1>${Utils.escapeHtml(this.hero.name)}</h1>
-                        <p class="hero-alias">Alias: ${Utils.escapeHtml(this.hero.alias)}</p>
-                        <p class="hero-publisher">Éditeur: ${Utils.escapeHtml(this.hero.publisher)}</p>
+                        <h1 data-view-title>${esc(hero.name)}</h1>
+                        <p class="hero-alias">Alias : ${esc(hero.alias)}</p>
+                        <p class="hero-publisher">Éditeur : ${esc(hero.publisher)}</p>
 
                         <div class="hero-stats">
-                            <h2>Statistiques de Puissance</h2>
-                            ${this.renderStats(stats)}
+                            <h2>Statistiques de puissance</h2>
+                            ${this.renderStats(hero.stats || {})}
                         </div>
 
                         <div class="hero-info-sections">
-                            ${this.renderBiographySection(biography)}
-                            ${this.renderAppearanceSection(appearance)}
-                            ${this.renderWorkSection(work)}
-                            ${this.renderConnectionsSection(connections)}
+                            ${this.renderBiographySection(hero.biography || {})}
+                            ${this.renderAppearanceSection(hero.appearance || {})}
+                            ${this.renderWorkSection(hero.work || {})}
+                            ${this.renderConnectionsSection(hero.connections || {})}
                         </div>
 
-                        <div class="rating-section">
-                            <h2>Notation (${ratings.length > 0 ? ratings.length + ' avis' : 'Soyez le premier à noter'})</h2>
-                            
-                            ${avgRating > 0 ? `
-                                <div class="rating-summary">
-                                    <div class="average-rating">
-                                        <span class="stars-big">${this.renderStars(avgRating)}</span>
-                                        <span class="rating-number">${avgRating.toFixed(1)}/5</span>
-                                    </div>
-                                </div>
-                            ` : ''}
-
-                            <div class="rating-form">
-                                <h3>Donnez votre avis</h3>
-                                <div class="form-group">
-                                    <label>Note:</label>
-                                    <div class="rating-stars">
-                                        ${[1, 2, 3, 4, 5].map(star => `
-                                            <button class="star-btn" data-value="${star}">★</button>
-                                        `).join('')}
-                                    </div>
-                                    <span id="selected-rating" class="selected-rating"></span>
-                                </div>
-                                <div class="form-group">
-                                    <label>Commentaire:</label>
-                                    <textarea id="rating-comment" 
-                                              placeholder="Partagez votre avis..." 
-                                              maxlength="200" 
-                                              rows="3"></textarea>
-                                </div>
-                                <button id="submit-rating" class="btn btn-primary">Soumettre l'avis</button>
-                            </div>
-
-                            ${ratings.length > 0 ? `
-                                <div class="ratings-list">
-                                    <h3>Avis récents</h3>
-                                    ${ratings.map((rating, idx) => `
-                                        <div class="rating-item">
-                                            <div class="rating-item-header">
-                                                <span class="rating-stars-display">${this.renderStars(rating.score)}</span>
-                                                <span class="rating-score">${rating.score}/5</span>
-                                            </div>
-                                            ${rating.comment ? `
-                                                <p class="rating-comment">${Utils.escapeHtml(rating.comment)}</p>
-                                            ` : ''}
-                                            <span class="rating-date">${new Date(rating.date).toLocaleDateString('fr-FR')}</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            ` : ''}
-                        </div>
+                        ${this.renderRatingSection()}
                     </div>
                 </div>
-            </section>
-        `;
-
-        return html;
+            </section>`;
     }
 
-    // Appelé par le routeur une fois le HTML inséré dans la page
+    renderStats(stats) {
+        return `<ul class="stat-list">${Object.entries(STAT_LABELS).map(([key, label]) => {
+            const value = Math.max(0, Math.min(100, stats[key] || 0));
+            return `
+                <li class="stat">
+                    <div class="stat-head">
+                        <span class="stat-label">${label}</span>
+                        <span class="stat-value">${value}<span class="stat-max">/100</span></span>
+                    </div>
+                    <div class="stat-bar" aria-hidden="true"><div class="stat-fill" style="width:${value}%"></div></div>
+                </li>`;
+        }).join('')}</ul>`;
+    }
+
+    renderRatingSummary() {
+        const ratings = HeroProvider.getRatings(this.hero.id);
+        const avg = this.hero.averageRating || 0;
+        if (ratings.length === 0) {
+            return '<p class="rating-empty">Aucun avis pour ce dossier. Soyez le premier à le noter.</p>';
+        }
+        return `
+            <div class="average-rating">
+                ${renderStars(avg, { size: 'big' })}
+                <span class="rating-number">${avg.toFixed(1)}/5</span>
+                <span class="rating-count">${Utils.plural(ratings.length, 'avis', 'avis')}</span>
+            </div>`;
+    }
+
+    static renderRatingItem(rating) {
+        return `
+            <li class="rating-item">
+                <div class="rating-item-header">
+                    ${renderStars(rating.score)}
+                    <span class="rating-score">${rating.score}/5</span>
+                </div>
+                ${rating.comment ? `<p class="rating-comment">${esc(rating.comment)}</p>` : ''}
+                <time class="rating-date" datetime="${esc(rating.date)}">${new Date(rating.date).toLocaleDateString('fr-FR')}</time>
+            </li>`;
+    }
+
+    renderRatingSection() {
+        const ratings = HeroProvider.getRatings(this.hero.id);
+        // Plus récents en premier
+        const ordered = [...ratings].reverse();
+
+        return `
+            <div class="rating-section">
+                <h2>Notation</h2>
+                <div class="rating-summary" id="rating-summary">${this.renderRatingSummary()}</div>
+
+                <form class="rating-form" id="rating-form" novalidate>
+                    <fieldset class="star-fieldset">
+                        <legend>Votre note</legend>
+                        <div class="star-input">
+                            ${[1, 2, 3, 4, 5].map(n => `
+                                <input type="radio" class="visually-hidden" name="rating-score" id="rating-${n}" value="${n}">
+                                <label for="rating-${n}" class="star-label" title="${n} sur 5">
+                                    <span aria-hidden="true">★</span><span class="visually-hidden">${n} étoile${n > 1 ? 's' : ''} sur 5</span>
+                                </label>`).join('')}
+                        </div>
+                    </fieldset>
+                    <p class="form-error" id="rating-error" role="alert"></p>
+                    <div class="form-group">
+                        <label for="rating-comment">Commentaire (facultatif)</label>
+                        <textarea id="rating-comment"
+                                  name="comment"
+                                  placeholder="Votre rapport sur cet agent..."
+                                  maxlength="${CONFIG.ui.ratingMaxLength}"
+                                  rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Soumettre l'avis</button>
+                </form>
+
+                <div class="ratings-list" ${ordered.length ? '' : 'hidden'}>
+                    <h3>Avis récents</h3>
+                    <ul id="ratings-items">${ordered.map(r => HeroDetail.renderRatingItem(r)).join('')}</ul>
+                </div>
+            </div>`;
+    }
+
     afterRender() {
         const appElement = document.getElementById('app');
         if (!appElement || !this.hero) return;
 
-        const favBtn = appElement.querySelector('.favorite-btn');
-        if (favBtn) {
-            favBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const isFav = HeroProvider.toggleFavorite(this.hero);
-                favBtn.classList.toggle('active');
-                favBtn.textContent = isFav ? '♥ Retiré des favoris' : '♥ Ajouter aux favoris';
-            });
-        }
+        imageLoader.observeAll(appElement);
+        this.attachRatingForm(appElement);
+    }
 
-        let selectedRating = 0;
-        const starBtns = appElement.querySelectorAll('.star-btn');
-        const selectedRatingDisplay = appElement.querySelector('#selected-rating');
+    attachRatingForm(root) {
+        const form = root.querySelector('#rating-form');
+        if (!form) return;
+        const error = form.querySelector('#rating-error');
 
-        starBtns.forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                selectedRating = parseInt(btn.dataset.value);
-                if (selectedRatingDisplay) {
-                    selectedRatingDisplay.textContent = `${selectedRating}/5 sélectionné`;
-                }
-                starBtns.forEach((b, idx) => {
-                    b.classList.toggle('active', idx < selectedRating);
-                });
-            });
+        form.addEventListener('change', (e) => {
+            if (e.target.name === 'rating-score') {
+                error.textContent = '';
+                form.querySelector('.star-input').dataset.value = e.target.value;
+            }
         });
 
-        const submitBtn = appElement.querySelector('#submit-rating');
-        if (submitBtn) {
-            submitBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (selectedRating === 0) {
-                    alert('Veuillez sélectionner une note');
-                    return;
-                }
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const checked = form.querySelector('input[name="rating-score"]:checked');
+            if (!checked) {
+                error.textContent = 'Sélectionnez une note de 1 à 5 étoiles.';
+                form.querySelector('input[name="rating-score"]').focus();
+                return;
+            }
 
-                const commentElement = appElement.querySelector('#rating-comment');
-                const comment = commentElement ? commentElement.value : '';
-                HeroProvider.addRating(this.hero.id, selectedRating, comment);
-                
-                alert('Merci pour votre avis ! Recharger la page pour voir les changements.');
-                window.location.hash = `#/hero/${this.hero.id}`;
-            });
-        }
+            const comment = form.querySelector('#rating-comment').value.trim();
+            const rating = HeroProvider.addRating(this.hero.id, parseInt(checked.value, 10), comment);
+            if (!rating) return;
 
-        const backLink = appElement.querySelector('.back-link');
-        if (backLink) {
-            backLink.addEventListener('click', (e) => {
-                e.preventDefault();
-                window.location.hash = '#/heroes';
-            });
-        }
+            // Mise à jour immédiate : liste, moyenne, formulaire
+            const list = root.querySelector('.ratings-list');
+            list.hidden = false;
+            list.querySelector('#ratings-items').insertAdjacentHTML('afterbegin', HeroDetail.renderRatingItem(rating));
+            root.querySelector('#rating-summary').innerHTML = this.renderRatingSummary();
 
-        this.initLazyLoading();
+            form.reset();
+            delete form.querySelector('.star-input').dataset.value;
+            toast('AVIS ENREGISTRÉ. Rapport versé au dossier.');
+            announce(`Avis enregistré. Moyenne : ${this.hero.averageRating.toFixed(1)} sur 5.`);
+        });
     }
 
-    renderStats(stats) {
-        const statLabels = {
-            intelligence: 'Intelligence',
-            strength: 'Force',
-            speed: 'Vitesse',
-            durability: 'Durabilité',
-            power: 'Pouvoir',
-            combat: 'Combat'
-        };
-
-        return Object.entries(stats).map(([key, value]) => `
-            <div class="stat">
-                <span class="stat-label">${statLabels[key] || key}</span>
-                <div class="stat-bar">
-                    <div class="stat-fill" style="width: ${value || 0}%">
-                        <span class="stat-value">${value || 0}</span>
-                    </div>
-                </div>
-            </div>
-        `).join('');
+    infoItem(label, value, { full = false, title = '' } = {}) {
+        return `
+            <div class="info-item ${full ? 'full-width' : ''}">
+                <span class="info-label">${esc(label)}</span>
+                <span class="info-value" ${title ? `title="${esc(title)}"` : ''}>${esc(value || '-')}</span>
+            </div>`;
     }
 
-    renderStars(rating) {
-        const fullStars = Math.floor(rating);
-        const hasHalf = rating % 1 >= 0.5;
-        let stars = '★'.repeat(fullStars);
-        if (hasHalf) stars += '½';
-        stars += '☆'.repeat(5 - Math.ceil(rating));
-        return stars;
-    }
-
-    renderBiographySection(biography) {
+    renderBiographySection(b) {
         return `
             <div class="info-section biography-section">
                 <h2>Biographie</h2>
                 <div class="info-grid">
-                    <div class="info-item">
-                        <span class="info-label">Nom complet:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.fullName || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Alter-ego:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.alterEgos || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Première apparition:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.firstAppearance || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Lieu de naissance:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.placeOfBirth || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Éditeur:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.publisher || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Alignement:</span>
-                        <span class="info-value">${Utils.escapeHtml(biography.alignment || '-')}</span>
-                    </div>
+                    ${this.infoItem('Nom complet', b.fullName)}
+                    ${this.infoItem('Alter ego', b.alterEgos)}
+                    ${this.infoItem('Première apparition', b.firstAppearance)}
+                    ${this.infoItem('Lieu de naissance', b.placeOfBirth)}
+                    ${this.infoItem('Éditeur', b.publisher)}
+                    ${this.infoItem('Alignement', b.alignment)}
                 </div>
-            </div>
-        `;
+            </div>`;
     }
 
-    renderAppearanceSection(appearance) {
+    renderAppearanceSection(a) {
         return `
             <div class="info-section appearance-section">
                 <h2>Apparence</h2>
                 <div class="info-grid">
-                    <div class="info-item">
-                        <span class="info-label">Genre:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.gender || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Race:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.race || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Couleur des yeux:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.eyeColor || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Couleur des cheveux:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.hairColor || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Hauteur:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.height || '-')}</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Poids:</span>
-                        <span class="info-value">${Utils.escapeHtml(appearance.weight || '-')}</span>
-                    </div>
+                    ${this.infoItem('Genre', a.gender)}
+                    ${this.infoItem('Race', a.race)}
+                    ${this.infoItem('Couleur des yeux', a.eyeColor)}
+                    ${this.infoItem('Couleur des cheveux', a.hairColor)}
+                    ${this.infoItem('Taille', a.height)}
+                    ${this.infoItem('Poids', a.weight)}
                 </div>
-            </div>
-        `;
+            </div>`;
     }
 
-    renderWorkSection(work) {
+    renderWorkSection(w) {
         return `
             <div class="info-section work-section">
                 <h2>Occupation</h2>
                 <div class="info-grid">
-                    <div class="info-item full-width">
-                        <span class="info-label">Occupation:</span>
-                        <span class="info-value">${Utils.escapeHtml(work.occupation || '-')}</span>
-                    </div>
-                    <div class="info-item full-width">
-                        <span class="info-label">Base:</span>
-                        <span class="info-value">${Utils.escapeHtml(work.base || '-')}</span>
-                    </div>
+                    ${this.infoItem('Occupation', w.occupation, { full: true })}
+                    ${this.infoItem('Base', w.base, { full: true })}
                 </div>
-            </div>
-        `;
+            </div>`;
     }
 
-    renderConnectionsSection(connections) {
+    renderConnectionsSection(c) {
         return `
             <div class="info-section connections-section">
                 <h2>Connexions</h2>
                 <div class="info-grid">
-                    <div class="info-item full-width">
-                        <span class="info-label">Groupe d'affiliation:</span>
-                        <span class="info-value">${Utils.escapeHtml(connections.groupAffiliation || '-')}</span>
-                    </div>
-                    <div class="info-item full-width">
-                        <span class="info-label">Proches:</span>
-                        <span class="info-value">${Utils.escapeHtml(connections.relatives || '-')}</span>
-                    </div>
+                    ${this.infoItem("Groupe d'affiliation", c.groupAffiliation, { full: true })}
+                    ${this.infoItem('Proches', c.relatives, { full: true })}
                 </div>
-            </div>
-        `;
-    }
-
-    /**
-     * Initialise le lazy loading des images de la page
-     */
-    initLazyLoading() {
-        if ('IntersectionObserver' in window) {
-            const appElement = document.getElementById('app');
-            if (appElement) {
-                imageLoader.observeAll(appElement);
-            }
-        }
+            </div>`;
     }
 }
 

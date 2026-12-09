@@ -1,8 +1,9 @@
 import HeroProvider from './services/HeroProvider.js';
 import Utils from './services/Utils.js';
 import CONFIG from './config.js';
-import imageLoader, { getImageUrl } from './services/ImageLoader.js';
+import Router from './router.js';
 import { runLoader } from './loader.js';
+import { syncFavoriteButtons } from './components/heroCard.js';
 
 import Home from './views/pages/Home.js';
 import HeroesList from './views/pages/HeroesList.js';
@@ -10,333 +11,190 @@ import HeroDetail from './views/pages/HeroDetail.js';
 import Favorites from './views/pages/Favorites.js';
 import Error404 from './views/pages/Error404.js';
 
-
-
-const routes = {
-    '/': Home,
-    '/home': Home,
-    '/heroes': HeroesList,
-    '/heroes/:id': HeroesList,
-    '/hero/:id': HeroDetail,
-    '/favorites': Favorites
-};
-
-
-
-let appElement = null;
-let searchInput = null;
-let mainNav = null;
 let dataLoadingPromise = null;
-let navigationId = 0;
-let searchObserver = null;
-
-// Nombre de cartes ajoutées à la fois dans les résultats de recherche
-const SEARCH_CHUNK_SIZE = 24;
-
-function initDomReferences() {
-    if (appElement) return;
-    appElement = document.getElementById('app');
-    searchInput = document.getElementById('search-input');
-    mainNav = document.getElementById('main-nav');
-}
-
-
-function attachCardNavigation() {
-    if (!appElement) return;
-    appElement.addEventListener('click', async (e) => {
- 
-        if (e.target.closest('.favorite-btn')) return;
-
-        const card = e.target.closest('.hero-card');
-        if (!card) return;
-
-        const heroId = card.dataset.heroId || card.getAttribute('data-hero-id');
-        if (!heroId) return;
-
-
-        // Un seul rendu : le changement de hash déclenche déjà le routeur.
-        // Si le hash est identique (carte ouverte depuis la recherche), on le relance à la main.
-        const target = `#/hero/${heroId}`;
-        if (window.location.hash === target) {
-            router();
-        } else {
-            window.location.hash = target;
-        }
-    });
-}
+let router = null;
+let searchInput = null;
 
 function ensureDataLoaded() {
     if (!dataLoadingPromise) {
         dataLoadingPromise = (async () => {
-            console.log(` ${CONFIG.app.name} v${CONFIG.app.version}`);
-
             const heroes = await HeroProvider.loadHeroes();
             HeroProvider.loadRatings();
-
-            console.log(` ${heroes.length} super-héros chargés`);
+            return heroes;
         })();
     }
     return dataLoadingPromise;
 }
 
-function stopSearchObserver() {
-    if (searchObserver) {
-        searchObserver.disconnect();
-        searchObserver = null;
+// Associe une requête (#/ressource/id?params) à une vue
+function resolveRoute(request) {
+    const { resource, id, queryParams } = request;
+
+    switch (resource) {
+        case null:
+        case 'home':
+            return { View: Home, params: {}, needsData: false };
+        case 'heroes':
+            return {
+                View: HeroesList,
+                params: { page: id || queryParams.page, publisher: queryParams.publisher || null },
+                needsData: true,
+                isList: true
+            };
+        case 'search':
+            return {
+                View: HeroesList,
+                params: { page: queryParams.page, publisher: queryParams.publisher || null, query: queryParams.q || '' },
+                needsData: true,
+                isList: true
+            };
+        case 'hero':
+            if (id) return { View: HeroDetail, params: { id }, needsData: true };
+            break;
+        case 'favorites':
+            return { View: Favorites, params: {}, needsData: true };
+        default:
+            break;
     }
+    return { View: Error404, params: {}, needsData: false };
 }
 
-
-function navigate(path) {
-    if (!path.startsWith('/')) path = '/' + path;
-    window.location.hash = `#${path}`;
-}
-
-function updateNavigation() {
-    const hash = window.location.hash.substring(1) || '/';
+function updateNavigation(request) {
+    const mainNav = document.getElementById('main-nav');
     if (!mainNav) return;
+    const resource = request.resource || 'home';
+    const section = resource === 'search' || resource === 'hero' ? 'heroes' : resource;
 
-    mainNav.querySelectorAll('a').forEach(link => {
-        link.classList.remove('active');
-        const href = link.getAttribute('href').substring(1);
-
-        if (href === '/') {
-            // L'accueil ne doit pas rester actif sur toutes les routes (elles commencent toutes par "/")
-            link.classList.toggle('active', hash === '/' || hash === '/home');
-        } else if (hash.startsWith(href) && href !== '') {
-            link.classList.add('active');
+    mainNav.querySelectorAll('a[data-section]').forEach(link => {
+        const active = link.dataset.section === section;
+        link.classList.toggle('active', active);
+        if (active) {
+            link.setAttribute('aria-current', 'page');
+        } else {
+            link.removeAttribute('aria-current');
         }
     });
 }
 
-function setupNavigation() {
-    if (!mainNav) return;
-
-    mainNav.addEventListener('click', (e) => {
-        if (e.target.hasAttribute('data-link')) {
-            e.preventDefault();
-            const href = e.target.getAttribute('href').substring(1);
-            navigate(href);
-        }
-    });
-}
-
-
-
-function performSearch(query) {
-    navigationId += 1;
-    stopSearchObserver();
-
-    const results = HeroProvider.searchHeroes(query);
-
-    if (!results || results.length === 0) {
-        if (appElement) {
-            appElement.innerHTML = `
-                <section class="search-results">
-                    <div class="message info">
-                        📭 Aucun super-héro trouvé pour "${Utils.escapeHtml(query)}"
-                    </div>
-                </section>
-            `;
-        }
-        return;
+function updateFavoriteCounter({ flash = false } = {}) {
+    const counter = document.getElementById('nav-fav-count');
+    if (!counter) return;
+    const count = HeroProvider.getFavoriteCount();
+    counter.textContent = count;
+    counter.hidden = count === 0;
+    if (flash) {
+        counter.classList.remove('flash');
+        // Relance l'animation
+        void counter.offsetWidth;
+        counter.classList.add('flash');
     }
-
-    displaySearchResults(results, query);
-}
-
-function renderSearchCard(hero) {
-    const isFav = HeroProvider.isFavorite(hero.id);
-    const avgRating = hero.averageRating || 0;
-
-    return `
-            <article class="hero-card" data-hero-id="${hero.id}">
-                <div class="hero-card-image">
-                    <img 
-                        src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                        alt="${hero.name}"
-                        class="lazy-load"
-                        data-src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                        loading="lazy"
-                        decoding="async"
-                    >
-                    <button class="favorite-btn ${isFav ? 'active' : ''}" 
-                            data-hero-id="${hero.id}"
-                            title="${isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">
-                        ♥
-                    </button>
-                </div>
-                <div class="hero-card-body">
-                    <h3>${Utils.escapeHtml(hero.name)}</h3>
-                    <p class="hero-publisher">${Utils.escapeHtml(hero.publisher)}</p>
-                    ${avgRating > 0 ? `
-                        <div class="hero-rating">
-                            <span class="stars">★${avgRating.toFixed(1)}</span>
-                        </div>
-                    ` : ''}
-                    <a href="#/hero/${hero.id}" class="btn btn-small">Détails</a>
-                </div>
-            </article>
-        `;
-}
-
-function displaySearchResults(results, query) {
-    if (!appElement) return;
-
-    // Sans IntersectionObserver, tout est rendu d'un coup comme avant
-    const chunkSize = 'IntersectionObserver' in window ? SEARCH_CHUNK_SIZE : results.length;
-
-    appElement.innerHTML = `
-        <section class="search-results">
-            <div class="search-header">
-                <h2>Résultats pour "${Utils.escapeHtml(query)}"</h2>
-                <p>${results.length} super-héro${results.length > 1 ? 's' : ''} trouvé${results.length > 1 ? 's' : ''}</p>
-            </div>
-            <div class="heroes-grid"></div>
-        </section>
-    `;
-
-    const grid = appElement.querySelector('.heroes-grid');
-    let rendered = 0;
-
-    // Ajoute le lot suivant de cartes : seules les cartes proches de l'écran existent dans le DOM
-    const appendNextChunk = () => {
-        const template = document.createElement('template');
-        template.innerHTML = results
-            .slice(rendered, rendered + chunkSize)
-            .map(renderSearchCard)
-            .join('');
-        rendered += chunkSize;
-
-        attachSearchListeners(template.content);
-        const images = Array.from(template.content.querySelectorAll('img'));
-        grid.appendChild(template.content);
-        images.forEach(img => imageLoader.observe(img));
-    };
-
-    appendNextChunk();
-    if (rendered >= results.length) return;
-
-    const sentinel = document.createElement('div');
-    sentinel.setAttribute('aria-hidden', 'true');
-    grid.after(sentinel);
-
-    searchObserver = new IntersectionObserver((entries, observer) => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-
-        appendNextChunk();
-        if (rendered >= results.length) {
-            observer.disconnect();
-            sentinel.remove();
-            return;
-        }
-        // Ré-observe pour enchaîner tant que la fin de la grille reste proche de l'écran
-        observer.unobserve(sentinel);
-        observer.observe(sentinel);
-    }, { rootMargin: '1000px 0px' });
-    searchObserver.observe(sentinel);
-}
-
-function attachSearchListeners(container) {
-    container.querySelectorAll('.favorite-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const heroId = parseInt(btn.dataset.heroId, 10);
-            const hero = HeroProvider.getHeroById(heroId);
-
-            if (hero) {
-                HeroProvider.toggleFavorite(hero);
-                btn.classList.toggle('active');
-            }
-        });
-    });
 }
 
 function setupSearch() {
+    searchInput = document.getElementById('search-input');
     if (!searchInput) return;
 
-    const debouncedSearch = Utils.debounce((query) => {
-        performSearch(query);
-    }, CONFIG.ui.debounceSearchDelay);
+    const goToSearch = (query) => {
+        const onSearch = Utils.parseRequestURL().resource === 'search';
+        const target = query ? `#/search?q=${encodeURIComponent(query)}` : '#/heroes';
+        if (target === window.location.hash) return;
+        // Une seule entrée d'historique par recherche : les frappes suivantes la remplacent
+        if (onSearch) {
+            window.location.replace(target);
+        } else {
+            window.location.hash = target;
+        }
+    };
+
+    const debounced = Utils.debounce(goToSearch, CONFIG.ui.debounceSearchDelay);
 
     searchInput.addEventListener('input', (e) => {
         const query = e.target.value.trim();
-        if (query.length === 0) {
-            navigate('/heroes');
+        if (!query) {
+            debounced.cancel();
+            if (Utils.parseRequestURL().resource === 'search') goToSearch('');
             return;
         }
-        debouncedSearch(query);
+        debounced(query);
+    });
+
+    searchInput.closest('form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        debounced.cancel();
+        goToSearch(searchInput.value.trim());
     });
 }
 
-
-async function router() {
-    initDomReferences();
-    if (!appElement) return;
-
-    const currentNavigation = ++navigationId;
-    const request = Utils.parseRequestURL();
-
-
-    let routeKey;
-    if (!request.resource) {
-        routeKey = '/';
-    } else if (request.resource === 'hero' && request.id) {
-        routeKey = '/hero/:id';
-    } else {
-        routeKey = `/${request.resource}`;
-    }
-
-    const PageClass = routes[routeKey] || Error404;
-
-    // L'accueil et la page 404 n'utilisent pas les données : inutile de les attendre
-    if (PageClass !== Home && PageClass !== Error404) {
-        await ensureDataLoaded();
-    }
-
-    let pageInstance;
-    if (PageClass === HeroesList) {
-        const pageNum = request.id || 1;
-        const publisher = request.queryParams?.publisher || null;
-        pageInstance = new HeroesList(pageNum, publisher);
-    } else if (PageClass === HeroDetail) {
-        const heroId = request.id;
-        pageInstance = new HeroDetail(heroId);
-    } else {
-        pageInstance = new PageClass();
-    }
-
-    const html = await pageInstance.render();
-
-    // Une navigation plus récente a démarré entre-temps : on n'écrase pas son affichage
-    if (currentNavigation !== navigationId) return;
-
-    stopSearchObserver();
-    updateNavigation();
-    if (searchInput) {
-        searchInput.value = '';
-    }
-
-    // Un seul passage dans le DOM par navigation, puis branchement des événements
-    appElement.innerHTML = html;
-    if (typeof pageInstance.afterRender === 'function') {
-        pageInstance.afterRender();
+function syncSearchInput(request) {
+    if (!searchInput) return;
+    const query = request.resource === 'search' ? (request.queryParams.q || '') : '';
+    // Ne pas réécrire le champ pendant la frappe (curseur et espaces finaux)
+    if (searchInput.value.trim() !== query) {
+        searchInput.value = query;
     }
 }
 
+// Un seul écouteur pour tous les boutons ♥ de l'application
+function setupFavoriteDelegation() {
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.favorite-btn[data-hero-id]');
+        if (!btn) return;
+        e.preventDefault();
+        const hero = HeroProvider.getHeroById(btn.dataset.heroId);
+        if (hero) HeroProvider.toggleFavorite(hero);
+    });
 
+    window.addEventListener('nexus:favorites', (e) => {
+        syncFavoriteButtons(e.detail.id, e.detail.isFavorite);
+        updateFavoriteCounter({ flash: true });
+    });
+}
+
+function renderFooter() {
+    const footer = document.getElementById('site-footer');
+    if (!footer) return;
+    const repo = CONFIG.app.repository;
+    footer.innerHTML = `
+        <div class="footer-inner">
+            <span>N.E.X.U.S. v${Utils.escapeHtml(CONFIG.app.version)}</span>
+            <span>Source des données : <a href="https://www.superheroapi.com/" rel="noopener" target="_blank">SuperHero API</a></span>
+            <span>Opérateur : ${Utils.escapeHtml(CONFIG.app.operator)}</span>
+            ${repo ? `<span><a href="${Utils.escapeHtml(repo)}" rel="noopener" target="_blank">Dépôt du code</a></span>` : ''}
+        </div>`;
+}
 
 async function start() {
-    initDomReferences();
-    setupNavigation();
+    const appElement = document.getElementById('app');
+    if (!appElement) return;
+
     setupSearch();
-    attachCardNavigation();
+    setupFavoriteDelegation();
+    renderFooter();
+    updateFavoriteCounter();
+
+    router = new Router({
+        appElement,
+        resolve: resolveRoute,
+        ensureData: ensureDataLoaded,
+        onNavigate: ({ request }) => {
+            updateNavigation(request);
+            syncSearchInput(request);
+        }
+    });
+
+    // Retour vers la liste d'origine (page, filtre, recherche) depuis une fiche
+    document.addEventListener('click', (e) => {
+        const back = e.target.closest('[data-back-to-list]');
+        if (!back) return;
+        e.preventDefault();
+        router.backToList();
+    });
 
     document.documentElement.style.overflow = 'hidden';
     try {
         await Promise.all([
-            runLoader(),
-            router()
+            runLoader({ dataReady: ensureDataLoaded() }),
+            router.route()
         ]);
     } finally {
         document.documentElement.style.overflow = '';
@@ -346,9 +204,10 @@ async function start() {
 // Les données sont demandées dès l'exécution du script, en parallèle du reste
 ensureDataLoaded();
 
-window.addEventListener('hashchange', router);
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);
 } else {
     start();
 }
+
+export { router };

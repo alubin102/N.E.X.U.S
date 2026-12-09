@@ -1,3 +1,5 @@
+import { NO_PHOTO } from '../components/noPhoto.js';
+
 export function getImageUrl(url) {
     if (!url || !url.startsWith('https://www.superherodb.com/')) {
         return url;
@@ -63,10 +65,8 @@ class ImageLoader {
     }
 
     setFallbackImage(img) {
-        const fallback = img.dataset.fallback || 
-                        'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"%3E%3Crect fill="%23f0f0f0" width="300" height="400"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="14" fill="%23999"%3ENo Image%3C/text%3E%3C/svg%3E';
-        
-        img.src = fallback;
+        // Image de secours locale (l'ancien service via.placeholder.com n'existe plus)
+        if (img.src !== NO_PHOTO) img.src = NO_PHOTO;
         img.classList.remove('lazy-loading');
         img.classList.add('lazy-error');
     }

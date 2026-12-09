@@ -21,6 +21,8 @@ module.exports = (env, argv) => {
             open: true,
             hot: true,
             historyApiFallback: true,
+            // /api/* est servi par le Worker : lancer `npx wrangler dev` à la racine du dépôt
+            proxy: [{ context: ['/api'], target: 'http://localhost:8787' }],
             static: {
                 directory: path.join(__dirname)
             }

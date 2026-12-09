@@ -1,120 +1,94 @@
-
 import HeroProvider from '../../services/HeroProvider.js';
 import Utils from '../../services/Utils.js';
-import imageLoader, { getImageUrl } from '../../services/ImageLoader.js';
+import imageLoader from '../../services/ImageLoader.js';
+import { renderHeroCard } from '../../components/heroCard.js';
+import { announce } from '../../components/toast.js';
 
 class Favorites {
+    constructor() {
+        this.title = 'Favoris';
+        this.onFavoritesChange = this.onFavoritesChange.bind(this);
+    }
+
+    static countText(count) {
+        return `${Utils.plural(count, 'dossier sous surveillance', 'dossiers sous surveillance')}`;
+    }
+
+    static emptyState() {
+        return `
+            <div class="message info empty-state">
+                <p class="empty-title">AUCUN DOSSIER SOUS SURVEILLANCE.</p>
+                <p>Lancez une recherche et marquez des agents avec ♥ pour les suivre ici.</p>
+                <p><a href="#/heroes" class="link">Parcourir les super-héros</a></p>
+            </div>`;
+    }
+
     async render() {
         const favorites = HeroProvider.getFavoriteHeroes();
 
-        if (favorites.length === 0) {
-            const html = `
-                <section class="favorites-section">
-                    <h2>Mes Favoris</h2>
-                    <div class="message info">
-                        Vous n'avez pas encore de favoris.
-                        <p><a href="#/heroes" class="link">Découvrez les super-héros</a></p>
-                    </div>
-                </section>
-            `;
-            return html;
-        }
-
-        let html = `
+        return `
             <section class="favorites-section">
-                <h2>Mes Favoris</h2>
-                <p class="favorites-count">${favorites.length} super-héro${favorites.length > 1 ? 's' : ''}</p>
-                <div class="heroes-grid">
-        `;
-
-        favorites.forEach(hero => {
-            const avgRating = hero.averageRating || 0;
-            html += `
-                <article class="hero-card" data-hero-id="${hero.id}">
-                    <div class="hero-card-image">
-                        <img 
-                            src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                            alt="${hero.name}"
-                            class="lazy-load"
-                            data-src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                            loading="lazy"
-                            decoding="async"
-                        >
-                        <button class="favorite-btn active" 
-                                data-hero-id="${hero.id}"
-                                title="Retirer des favoris">
-                            ♥
-                        </button>
-                    </div>
-                    <div class="hero-card-body">
-                        <h3>${Utils.escapeHtml(hero.name)}</h3>
-                        <p class="hero-alias">${Utils.escapeHtml(hero.alias)}</p>
-                        <p class="hero-publisher">${Utils.escapeHtml(hero.publisher)}</p>
-                        
-                        ${avgRating > 0 ? `
-                            <div class="hero-rating">
-                                <span class="stars">${this.renderStars(avgRating)}</span>
-                                <span class="rating-value">${avgRating.toFixed(1)}/5</span>
-                            </div>
-                        ` : ''}
-                        
-                        <a href="#/hero/${hero.id}" class="btn btn-small">Détails</a>
-                    </div>
-                </article>
-            `;
-        });
-
-        html += '</div></section>';
-
-        return html;
+                <h1 data-view-title>Favoris</h1>
+                ${favorites.length === 0 ? Favorites.emptyState() : `
+                    <p class="favorites-count">${Favorites.countText(favorites.length)}</p>
+                    <div class="heroes-grid">
+                        ${favorites.map(hero => renderHeroCard(hero, { showAlias: true })).join('')}
+                    </div>`}
+            </section>`;
     }
 
-    // Appelé par le routeur une fois le HTML inséré dans la page
     afterRender() {
-        if (!document.getElementById('app')) return;
-        this.attachFavoriteListeners();
-        this.initLazyLoading();
-    }
-
-    renderStars(rating) {
-        const fullStars = Math.floor(rating);
-        const hasHalf = rating % 1 >= 0.5;
-        let stars = '★'.repeat(fullStars);
-        if (hasHalf) stars += '½';
-        stars += '☆'.repeat(5 - Math.ceil(rating));
-        return stars;
-    }
-
-    attachFavoriteListeners() {
         const appElement = document.getElementById('app');
-        appElement.querySelectorAll('.favorite-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const heroId = parseInt(btn.dataset.heroId);
-                const hero = HeroProvider.getHeroById(heroId);
-                
-                if (hero) {
-                    HeroProvider.toggleFavorite(hero);
-                    window.location.hash = '#/favorites';
-                }
-            });
-        });
+        if (!appElement) return;
+        imageLoader.observeAll(appElement);
+        window.addEventListener('nexus:favorites', this.onFavoritesChange);
     }
 
+    destroy() {
+        window.removeEventListener('nexus:favorites', this.onFavoritesChange);
+    }
 
-    initLazyLoading() {
-        if ('IntersectionObserver' in window) {
-            const appElement = document.getElementById('app');
-            if (appElement) {
-                imageLoader.reload();
-                imageLoader.observeAll(appElement);
+    // Retrait d'un favori depuis cette page : la carte sort, le compteur suit
+    onFavoritesChange(e) {
+        if (e.detail.isFavorite) return;
+        const section = document.querySelector('.favorites-section');
+        const card = section?.querySelector(`.hero-card[data-hero-id="${e.detail.id}"]`);
+        if (!card) return;
+
+        // Garder le focus clavier dans la grille : il passe à la carte voisine
+        const neighbour = card.nextElementSibling || card.previousElementSibling;
+        const hadFocus = card.contains(document.activeElement);
+
+        const finish = () => {
+            card.remove();
+            const count = HeroProvider.getFavoriteCount();
+            const counter = section.querySelector('.favorites-count');
+            if (count === 0) {
+                counter?.remove();
+                section.querySelector('.heroes-grid')?.remove();
+                section.insertAdjacentHTML('beforeend', Favorites.emptyState());
+                if (hadFocus) section.querySelector('.empty-state a')?.focus();
+            } else {
+                if (counter) counter.textContent = Favorites.countText(count);
+                if (hadFocus) neighbour?.querySelector('.favorite-btn')?.focus();
             }
-        } else {
-            const images = document.querySelectorAll('img[data-src]');
-            images.forEach(img => {
-                img.src = img.dataset.src;
-            });
+            announce(count === 0 ? 'Plus aucun favori.' : Favorites.countText(count));
+        };
+
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+            finish();
+            return;
         }
+        card.classList.add('card-exit');
+        let done = false;
+        const once = () => {
+            if (done) return;
+            done = true;
+            finish();
+        };
+        card.addEventListener('animationend', once, { once: true });
+        setTimeout(once, 500);
     }
 }
 

@@ -1,10 +1,77 @@
 // Les portraits ne changent jamais d'URL : ils sont gardés 30 jours par le navigateur
 // et par le cache Cloudflare.
 const IMAGE_TTL = 2592000;
+// Les fiches de l'API bougent rarement : un jour de cache suffit.
+const HERO_TTL = 86400;
+const HERO_API = 'https://www.superheroapi.com/api.php';
+
+function json(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders },
+  });
+}
+
+// GET /api/hero/:id : relais vers SuperHero API. La clé reste côté serveur
+// (secret Wrangler SUPERHERO_API_KEY) et n'apparaît jamais dans le bundle.
+async function handleHero(request, env, ctx, rawId) {
+  const id = Number(rawId);
+  if (!Number.isInteger(id) || id < 1 || id > 9999) {
+    return json({ response: 'error', error: 'invalid id' }, 400);
+  }
+  if (!env.SUPERHERO_API_KEY) {
+    return json({ response: 'error', error: 'api key not configured' }, 503);
+  }
+
+  const useCache = request.method === 'GET' && typeof caches !== 'undefined';
+  const cacheKey = new Request(new URL(`/api/hero/${id}`, request.url).toString());
+  if (useCache) {
+    try {
+      const cached = await caches.default.match(cacheKey);
+      if (cached) return cached;
+    } catch {
+      // cache indisponible : on continue vers l'amont
+    }
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch(`${HERO_API}/${env.SUPERHERO_API_KEY}/${id}`, {
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    return json({ response: 'error', error: 'upstream unreachable' }, 502);
+  }
+  if (!upstream.ok) {
+    return json({ response: 'error', error: 'upstream error' }, upstream.status >= 500 ? 502 : upstream.status);
+  }
+
+  let body;
+  try {
+    body = await upstream.json();
+  } catch {
+    return json({ response: 'error', error: 'invalid upstream payload' }, 502);
+  }
+
+  if (body?.response !== 'success') {
+    return json({ response: 'error', error: 'character with given id not found' }, 404);
+  }
+
+  const response = json(body, 200, { 'Cache-Control': `public, max-age=${HERO_TTL}` });
+  if (useCache) {
+    ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(() => {}));
+  }
+  return response;
+}
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    const heroMatch = url.pathname.match(/^\/api\/hero\/([^/]+)$/);
+    if (heroMatch) {
+      return handleHero(request, env, ctx, heroMatch[1]);
+    }
 
     if (url.pathname === '/api/image') {
       const imageUrl = url.searchParams.get('url');

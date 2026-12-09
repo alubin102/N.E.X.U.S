@@ -1,0 +1,137 @@
+import Utils from './services/Utils.js';
+
+const LAST_LIST_KEY = 'nexus_last_list';
+const DEFAULT_TITLE = 'N.E.X.U.S. · Base de données classifiée';
+
+// Routeur par hash. Chaque entrée d'historique reçoit une clé (history.state) :
+// une entrée nouvelle remonte en haut de page, une entrée déjà vue (Retour / Suivant)
+// retrouve sa position de défilement.
+export default class Router {
+    constructor({ appElement, resolve, ensureData, onNavigate }) {
+        this.appElement = appElement;
+        this.resolve = resolve;
+        this.ensureData = ensureData;
+        this.onNavigate = onNavigate;
+        this.navigationId = 0;
+        this.currentView = null;
+        this.currentKey = null;
+        this.currentHash = null;
+        this.previousHash = null;
+        this.positions = new Map();
+        this.firstRender = true;
+
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+                ticking = false;
+                if (this.currentKey) this.positions.set(this.currentKey, window.scrollY);
+            });
+        }, { passive: true });
+
+        window.addEventListener('hashchange', () => this.route());
+    }
+
+    // Clé de l'entrée d'historique courante ; isNew si on vient d'y arriver pour la première fois
+    entryKey() {
+        const state = history.state;
+        if (state && state.nexusKey) {
+            return { key: state.nexusKey, isNew: false };
+        }
+        const key = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        history.replaceState({ ...(state || {}), nexusKey: key }, '');
+        return { key, isNew: true };
+    }
+
+    static lastListHash() {
+        try {
+            return sessionStorage.getItem(LAST_LIST_KEY) || '#/heroes';
+        } catch {
+            return '#/heroes';
+        }
+    }
+
+    static rememberListHash(hash) {
+        try {
+            sessionStorage.setItem(LAST_LIST_KEY, hash);
+        } catch {
+            // stockage indisponible : le lien retombera sur #/heroes
+        }
+    }
+
+    // Retour vers la liste d'origine : si on en vient directement, on remonte
+    // l'historique (position de défilement conservée), sinon on y navigue.
+    backToList() {
+        const target = Router.lastListHash();
+        if (this.previousHash === target) {
+            history.back();
+        } else {
+            window.location.hash = target;
+        }
+    }
+
+    async route() {
+        const currentNavigation = ++this.navigationId;
+        const request = Utils.parseRequestURL();
+        const { View, params, needsData, isList } = this.resolve(request);
+
+        if (needsData) {
+            await this.ensureData();
+        }
+
+        const view = new View(params);
+        const html = await view.render();
+
+        // Une navigation plus récente a démarré entre-temps : on n'écrase pas son affichage
+        if (currentNavigation !== this.navigationId) return;
+
+        const { key, isNew } = this.entryKey();
+        this.currentKey = key;
+
+        if (this.currentView && typeof this.currentView.destroy === 'function') {
+            this.currentView.destroy();
+        }
+        this.currentView = view;
+
+        if (this.currentHash !== window.location.hash) {
+            this.previousHash = this.currentHash;
+            this.currentHash = window.location.hash;
+        }
+        if (isList) {
+            Router.rememberListHash(window.location.hash);
+        }
+
+        this.appElement.innerHTML = html;
+        if (typeof view.afterRender === 'function') {
+            view.afterRender();
+        }
+
+        document.title = view.title ? `${view.title} · N.E.X.U.S.` : DEFAULT_TITLE;
+
+        const target = isNew ? 0 : (this.positions.get(key) || 0);
+        window.scrollTo(0, target);
+        this.positions.set(key, target);
+
+        if (this.onNavigate) {
+            this.onNavigate({ request, view, firstRender: this.firstRender });
+        }
+
+        if (!this.firstRender) {
+            this.focusTitle();
+        }
+        this.firstRender = false;
+    }
+
+    // Déplace le focus sur le titre de la vue pour les lecteurs d'écran et le clavier
+    focusTitle() {
+        const heading = this.appElement.querySelector('[data-view-title]') || this.appElement.querySelector('h1');
+        if (!heading) return;
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+    }
+}

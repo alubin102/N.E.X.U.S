@@ -1,22 +1,26 @@
+const HTML_ESCAPES = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+};
+
 const Utils = {
+    // Échappe tout ce qui est injecté dans du HTML, texte comme attributs
     escapeHtml(text) {
-        if (!text) return '';
-        const map = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        };
-        return String(text).replace(/[&<>"']/g, char => map[char]);
+        if (text === null || text === undefined) return '';
+        return String(text).replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
     },
 
     debounce(fn, delay) {
         let timeoutId;
-        return (...args) => {
+        const debounced = (...args) => {
             clearTimeout(timeoutId);
             timeoutId = setTimeout(() => fn(...args), delay);
         };
+        debounced.cancel = () => clearTimeout(timeoutId);
+        return debounced;
     },
 
     paginate(items, page = 1, pageSize = 10) {
@@ -30,22 +34,30 @@ const Utils = {
         };
     },
 
-    parseRequestURL() {
-        const url = location.hash.slice(1) || '/';
-        const [path, queryString] = url.split('?');
+    // Minuscules, sans accents ni ponctuation superflue : sert à la recherche
+    normalizeText(text) {
+        return String(text || '')
+            .normalize('NFD')
+            .replace(/[̀-ͯ]/g, '')
+            .toLowerCase()
+            .trim();
+    },
+
+    parseRequestURL(hash = location.hash) {
+        const url = hash.slice(1) || '/';
+        const [path, queryString = ''] = url.split('?');
         const [, resource = null, id = null, verb = null] = path.toLowerCase().split('/');
-        
+
         const queryParams = {};
-        if (queryString) {
-            queryString.split('&').forEach(param => {
-                const [key, value] = param.split('=');
-                if (key) {
-                    queryParams[decodeURIComponent(key)] = value ? decodeURIComponent(value) : '';
-                }
-            });
-        }
-        
-        return { resource, id, verb, queryParams };
+        new URLSearchParams(queryString).forEach((value, key) => {
+            queryParams[key] = value;
+        });
+
+        return { resource: resource || null, id: id || null, verb: verb || null, queryParams };
+    },
+
+    plural(count, singular, pluralForm = `${singular}s`) {
+        return `${count.toLocaleString('fr-FR')} ${count > 1 ? pluralForm : singular}`;
     }
 };
 

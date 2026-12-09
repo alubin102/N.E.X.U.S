@@ -1,204 +1,122 @@
 import HeroProvider from '../../services/HeroProvider.js';
 import Utils from '../../services/Utils.js';
-import imageLoader, { getImageUrl } from '../../services/ImageLoader.js';
+import CONFIG from '../../config.js';
+import imageLoader from '../../services/ImageLoader.js';
+import { renderHeroCard } from '../../components/heroCard.js';
+import { announce } from '../../components/toast.js';
 
+const esc = Utils.escapeHtml;
+
+// Liste paginée des héros ; sert aussi aux résultats de recherche (#/search?q=...)
 class HeroesList {
-    constructor(page = 1, publisher = null) {
-        this.page = parseInt(page) || 1;
-        this.pageSize = 9;
-        this.heroes = HeroProvider.getAllHeroes();
+    constructor({ page = 1, publisher = null, query = '' } = {}) {
+        this.page = parseInt(page, 10) || 1;
+        this.pageSize = CONFIG.ui.pageSize;
         this.currentPublisher = publisher || null;
-        
+        this.query = (query || '').trim();
+        this.isSearch = this.query.length > 0;
+
+        let heroes = this.isSearch ? HeroProvider.searchHeroes(this.query) : HeroProvider.getAllHeroes();
         if (this.currentPublisher) {
-            this.filteredHeroes = HeroProvider.getHeroesByPublisher(this.currentPublisher);
-        } else {
-            this.filteredHeroes = this.heroes;
+            heroes = heroes.filter(hero => hero.publisher === this.currentPublisher);
         }
+        this.filteredHeroes = heroes;
+        this.title = this.isSearch ? `Recherche « ${this.query} »` : 'Super-Héros';
     }
 
-    getHeroPageUrl(pageNum) {
-        if (this.currentPublisher) {
-            return `#/heroes/${pageNum}?publisher=${encodeURIComponent(this.currentPublisher)}`;
+    buildUrl({ page = this.page, publisher = this.currentPublisher } = {}) {
+        const params = new URLSearchParams();
+        if (this.isSearch) params.set('q', this.query);
+        if (publisher) params.set('publisher', publisher);
+        if (this.isSearch) {
+            if (page > 1) params.set('page', page);
+            return `#/search?${params}`;
         }
-        return `#/heroes/${pageNum}`;
+        const qs = params.toString();
+        return `#/heroes/${page}${qs ? `?${qs}` : ''}`;
+    }
+
+    renderFilters() {
+        const publishers = HeroProvider.getPublishers().sort((a, b) => a.localeCompare(b, 'fr'));
+        return `
+            <div class="filters">
+                <label class="visually-hidden" for="publisher-filter">Éditeur</label>
+                <select id="publisher-filter" class="filter-select">
+                    <option value="">Tous les éditeurs</option>
+                    ${publishers.map(pub => `
+                        <option value="${esc(pub)}" ${this.currentPublisher === pub ? 'selected' : ''}>${esc(pub)}</option>
+                    `).join('')}
+                </select>
+            </div>`;
+    }
+
+    countText() {
+        const n = this.filteredHeroes.length;
+        return `${Utils.plural(n, 'dossier trouvé', 'dossiers trouvés')}`;
     }
 
     async render() {
-        const totalPages = Math.ceil(this.filteredHeroes.length / this.pageSize);
-        if (this.page > totalPages && totalPages > 0) {
-            this.page = totalPages;
-        }
+        const totalPages = Math.max(1, Math.ceil(this.filteredHeroes.length / this.pageSize));
+        if (this.page > totalPages) this.page = totalPages;
 
         const pagination = Utils.paginate(this.filteredHeroes, this.page, this.pageSize);
-        const publishers = HeroProvider.getPublishers();
+        const heading = this.isSearch
+            ? `Résultats pour « ${esc(this.query)} »`
+            : 'Super-Héros';
 
+        let body;
         if (this.filteredHeroes.length === 0) {
-            const html = `
-                <section class="heroes-section">
-                    <div class="section-header">
-                        <h2>Super-Héros</h2>
-                        <div class="filters">
-                            <select id="publisher-filter" class="filter-select">
-                                <option value="">Tous les éditeurs</option>
-                                ${publishers.map(pub => `
-                                    <option value="${pub}" ${this.currentPublisher === pub ? 'selected' : ''}>${pub}</option>
-                                `).join('')}
-                            </select>
-                        </div>
-                    </div>
-                    <div class="message info">
-                        Aucun super-héro trouvé
-                    </div>
-                </section>
-            `;
-            return html;
+            body = `
+                <div class="message info">
+                    ${this.isSearch
+                        ? `AUCUN DOSSIER NE CORRESPOND À « ${esc(this.query)} ». Vérifiez l'orthographe ou élargissez les filtres.`
+                        : 'AUCUN DOSSIER DANS CETTE CATÉGORIE. Changez de filtre.'}
+                </div>`;
+        } else {
+            body = `
+                <div class="heroes-grid">
+                    ${pagination.items.map(hero => renderHeroCard(hero)).join('')}
+                </div>
+                ${this.renderPagination(totalPages)}`;
         }
 
-        let html = `
+        return `
             <section class="heroes-section">
                 <div class="section-header">
-                    <h2>Super-Héros</h2>
-                    <div class="filters">
-                        <select id="publisher-filter" class="filter-select">
-                            <option value="">Tous les éditeurs</option>
-                            ${publishers.map(pub => `
-                                <option value="${pub}" ${this.currentPublisher === pub ? 'selected' : ''}>${pub}</option>
-                            `).join('')}
-                        </select>
-                    </div>
+                    <h1 data-view-title>${heading}</h1>
+                    ${this.renderFilters()}
                 </div>
-
-                <div class="heroes-count">
-                    ${this.filteredHeroes.length} super-héro${this.filteredHeroes.length > 1 ? 's' : ''} trouvé${this.filteredHeroes.length > 1 ? 's' : ''}
-                </div>
-
-                <div class="heroes-grid">
-        `;
-
-        pagination.items.forEach(hero => {
-            const isFav = HeroProvider.isFavorite(hero.id);
-            const avgRating = hero.averageRating || 0;
-            
-            html += `
-                <article class="hero-card" data-hero-id="${hero.id}">
-                    <div class="hero-card-image">
-                        <img 
-                            src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                            alt="${hero.name}"
-                            class="lazy-load"
-                            data-src="${getImageUrl(hero.image) || 'https://via.placeholder.com/300x400?text=No+Image'}"
-                            loading="lazy"
-                            decoding="async"
-                        >
-                        <button class="favorite-btn ${isFav ? 'active' : ''}" 
-                                data-hero-id="${hero.id}"
-                                title="${isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">
-                            ♥
-                        </button>
-                    </div>
-                    <div class="hero-card-body">
-                        <h3>${Utils.escapeHtml(hero.name)}</h3>
-                        <p class="hero-publisher">${Utils.escapeHtml(hero.publisher)}</p>
-                        
-                        ${avgRating > 0 ? `
-                            <div class="hero-rating">
-                                <span class="stars">${this.renderStars(avgRating)}</span>
-                                <span class="rating-value">${avgRating.toFixed(1)}/5</span>
-                            </div>
-                        ` : ''}
-                        
-                        <a href="#/hero/${hero.id}" class="btn btn-small">Détails</a>
-                    </div>
-                </article>
-            `;
-        });
-
-        html += '</div>';
-
-        if (totalPages > 1) {
-            html += `
-                <div class="pagination">
-                    ${this.page > 1 ? `
-                        <a href="${this.getHeroPageUrl(1)}" class="btn-page">« Première</a>
-                        <a href="${this.getHeroPageUrl(this.page - 1)}" class="btn-page">‹ Précédent</a>
-                    ` : ''}
-                    
-                    <span class="page-info">Page ${this.page} / ${totalPages}</span>
-                    
-                    ${this.page < totalPages ? `
-                        <a href="${this.getHeroPageUrl(this.page + 1)}" class="btn-page">Suivant ›</a>
-                        <a href="${this.getHeroPageUrl(totalPages)}" class="btn-page">Dernière »</a>
-                    ` : ''}
-                </div>
-            `;
-        }
-
-        html += '</section>';
-        return html;
+                <p class="heroes-count">${this.countText()}</p>
+                ${body}
+            </section>`;
     }
 
-    // Appelé par le routeur une fois le HTML inséré dans la page
+    renderPagination(totalPages) {
+        if (totalPages <= 1) return '';
+        return `
+            <nav class="pagination" aria-label="Pagination">
+                ${this.page > 1 ? `
+                    <a href="${this.buildUrl({ page: 1 })}" class="btn-page">« Première</a>
+                    <a href="${this.buildUrl({ page: this.page - 1 })}" class="btn-page" rel="prev">‹ Précédent</a>
+                ` : ''}
+                <span class="page-info" aria-current="page">Page ${this.page} / ${totalPages}</span>
+                ${this.page < totalPages ? `
+                    <a href="${this.buildUrl({ page: this.page + 1 })}" class="btn-page" rel="next">Suivant ›</a>
+                    <a href="${this.buildUrl({ page: totalPages })}" class="btn-page">Dernière »</a>
+                ` : ''}
+            </nav>`;
+    }
+
     afterRender() {
         const appElement = document.getElementById('app');
         if (!appElement) return;
 
-        const publisherFilter = appElement.querySelector('#publisher-filter');
-        if (publisherFilter) {
-            publisherFilter.addEventListener('change', (e) => {
-                const selectedPublisher = e.target.value;
-                if (selectedPublisher) {
-                    window.location.hash = `#/heroes/1?publisher=${encodeURIComponent(selectedPublisher)}`;
-                } else {
-                    window.location.hash = '#/heroes/1';
-                }
-            });
-        }
-
-        this.attachFavoriteListeners();
-        this.initLazyLoading();
-    }
-
-    renderStars(rating) {
-        const fullStars = Math.floor(rating);
-        const hasHalf = rating % 1 >= 0.5;
-        let stars = '★'.repeat(fullStars);
-        if (hasHalf) stars += '½';
-        stars += '☆'.repeat(5 - Math.ceil(rating));
-        return stars;
-    }
-
-    attachFavoriteListeners() {
-        const appElement = document.getElementById('app');
-        appElement.querySelectorAll('.favorite-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const heroId = parseInt(btn.dataset.heroId);
-                const hero = HeroProvider.getHeroById(heroId);
-                
-                if (hero) {
-                    const isFav = HeroProvider.toggleFavorite(hero);
-                    btn.classList.toggle('active');
-                }
-            });
+        appElement.querySelector('#publisher-filter')?.addEventListener('change', (e) => {
+            window.location.hash = this.buildUrl({ page: 1, publisher: e.target.value || null });
         });
-    }
 
-    initLazyLoading() {
-        // Utilise le service ImageLoader pour un lazy loading robuste
-        if ('IntersectionObserver' in window) {
-            const appElement = document.getElementById('app');
-            if (appElement) {
-                // Recharge l'observer et observe toutes les images non chargées
-                imageLoader.reload();
-                imageLoader.observeAll(appElement);
-            }
-        } else {
-            // Fallback pour les navigateurs sans IntersectionObserver
-            const images = document.querySelectorAll('img[data-src]');
-            images.forEach(img => {
-                img.src = img.dataset.src;
-            });
-        }
+        imageLoader.observeAll(appElement);
+        announce(this.countText());
     }
 }
 
