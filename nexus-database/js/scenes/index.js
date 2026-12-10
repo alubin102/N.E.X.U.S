@@ -5,6 +5,7 @@ import { getPrefs } from '../services/prefs.js';
 
 let registryPromise = null;
 let mountToken = 0;
+let lastMount = null;
 
 export function loadScenes() {
     if (!registryPromise) {
@@ -28,6 +29,7 @@ export function debugScene() {
 // Monte la scène d'un héros dans container. Renvoie null si désactivé ou dépassé
 // par une navigation plus récente.
 export async function mountHeroScene(hero, container, { light = false, key = null } = {}) {
+    if (!light) lastMount = { hero, container, key };
     if (!container || !scenesEnabled()) return null;
     const token = ++mountToken;
     const sceneKey = key || (light ? sceneFor(hero) : (debugScene() || sceneFor(hero)));
@@ -41,6 +43,18 @@ export async function unmountScene() {
     if (!registryPromise) return;
     const registry = await registryPromise;
     registry.unmountActive();
+}
+
+// Préférences modifiées (décors, niveau d'animation) : on remonte la scène de la fiche
+export async function refreshScene() {
+    await unmountScene();
+    if (!lastMount || !lastMount.container.isConnected) {
+        lastMount = null;
+        return;
+    }
+    const { hero, container, key } = lastMount;
+    container.replaceChildren();
+    await mountHeroScene(hero, container, { key });
 }
 
 // Sélecteur affiché seulement avec ?scene= : teste n'importe quelle scène sur la fiche

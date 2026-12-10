@@ -37,6 +37,12 @@ export function syncFavoriteButtons(heroId, isFavorite) {
     const { label, short } = favoriteLabels(hero, isFavorite);
     document.querySelectorAll(`.favorite-btn[data-hero-id="${heroId}"]`).forEach(btn => {
         btn.classList.toggle('active', isFavorite);
+        // Battement du cœur à l'ajout (relancé à chaque fois)
+        btn.classList.remove('pulse');
+        if (isFavorite) {
+            void btn.offsetWidth;
+            btn.classList.add('pulse');
+        }
         btn.setAttribute('aria-pressed', String(isFavorite));
         btn.setAttribute('aria-label', label);
         btn.title = short;
@@ -78,6 +84,7 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
                      width="300" height="400"
                      loading="lazy"
                      decoding="async">
+                <span class="card-open" aria-hidden="true"><span>OUVRIR LE DOSSIER</span></span>
                 <span class="align-tag" aria-hidden="true">${esc(translateAlignment(hero.biography?.alignment))}</span>
                 ${renderFavoriteButton(hero)}
             </div>

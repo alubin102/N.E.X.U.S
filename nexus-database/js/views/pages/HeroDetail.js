@@ -12,6 +12,8 @@ import { linkifyHeroes, relatedHeroes } from '../../services/linker.js';
 import { mountHeroScene, unmountScene, renderDebugPicker, sceneFor, SCENE_LABELS } from '../../scenes/index.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
+import { scrambleText, countUp } from '../../components/effects.js';
+import { isMotionFull } from '../../services/prefs.js';
 import {
     translateAlignment, translateGender, translateRace, translateColor,
     formatHeight, formatWeight, imperialTitle, displayValue, alignmentKey
@@ -100,6 +102,7 @@ class HeroDetail {
                                          data-src="${esc(heroImageSrc(hero))}"
                                          width="400" height="533"
                                          decoding="async">
+                                    <span class="decrypt-overlay" aria-hidden="true"></span>
                                     <figcaption>Photo d'identification · ${id}</figcaption>
                                 </figure>
                                 ${renderFavoriteButton(hero, { large: true })}
@@ -265,6 +268,8 @@ class HeroDetail {
         recordVisit(this.hero.id);
         this.applyAccent(appElement);
 
+        this.playIntro(appElement);
+
         const host = appElement.querySelector('.scene-host');
         mountHeroScene(this.hero, host);
         this.removeDebug = renderDebugPicker(this.hero, host);
@@ -273,6 +278,27 @@ class HeroDetail {
     destroy() {
         unmountScene();
         if (this.removeDebug) this.removeDebug();
+    }
+
+    // Ouverture du dossier : matricule brouillé, portrait déchiffré, compteurs
+    playIntro(root) {
+        if (!isMotionFull()) return;
+        scrambleText(root.querySelector('.dossier-kicker'));
+        const frame = root.querySelector('.photo-frame');
+        const img = frame?.querySelector('img');
+        if (img) {
+            const decrypt = () => frame.classList.add('is-decrypting');
+            if (img.complete && img.naturalWidth) {
+                decrypt();
+            } else {
+                frame.classList.add('is-encrypted');
+                img.addEventListener('load', decrypt, { once: true });
+                img.addEventListener('error', decrypt, { once: true });
+            }
+        }
+        root.querySelectorAll('.stat-list [data-count]').forEach((el, i) => countUp(el, { delay: i * 80 }));
+        const total = root.querySelector('.stat-total [data-count]');
+        if (total) countUp(total, { delay: 480, duration: 700 });
     }
 
     // Couleur d'accent tirée du portrait, appliquée une fois l'image chargée

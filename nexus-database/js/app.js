@@ -5,8 +5,12 @@ import Router from './router.js';
 import { runLoader } from './loader.js';
 import { syncFavoriteButtons } from './components/heroCard.js';
 import SearchBox from './components/searchBox.js';
-import { mountHeroScene, unmountScene } from './scenes/index.js';
-import { apply as applyPrefs } from './services/prefs.js';
+import { mountHeroScene, unmountScene, refreshScene } from './scenes/index.js';
+import { apply as applyPrefs, getPrefs, motionLevel, onPrefsChange } from './services/prefs.js';
+import { play } from './services/sound.js';
+import { mountHud } from './components/hud.js';
+import { setupOperatorConsole } from './components/operatorConsole.js';
+import { setupKonami } from './components/redAlert.js';
 
 import Home from './views/pages/Home.js';
 import HeroesList from './views/pages/HeroesList.js';
@@ -36,7 +40,7 @@ function resolveRoute(request) {
     switch (resource) {
         case null:
         case 'home':
-            return { View: Home, params: {}, needsData: false };
+            return { View: Home, params: {}, needsData: true };
         case 'heroes':
             // #/heroes/2 (ancien format) reste accepté
             return {
@@ -117,6 +121,7 @@ function setupFavoriteDelegation() {
 
     window.addEventListener('nexus:favorites', (e) => {
         syncFavoriteButtons(e.detail.id, e.detail.isFavorite);
+        play(e.detail.isFavorite ? 'favOn' : 'favOff');
         updateFavoriteCounter({ flash: true });
     });
 }
@@ -158,6 +163,57 @@ function setupCardScenes() {
     window.addEventListener('hashchange', leave);
 }
 
+// Carte qui s'incline sous la souris (animation complète uniquement)
+function setupCardTilt() {
+    let card = null;
+    let frame = 0;
+    let point = null;
+
+    const reset = () => {
+        if (!card) return;
+        card.classList.remove('is-tilting');
+        card.style.removeProperty('--tilt-x');
+        card.style.removeProperty('--tilt-y');
+        card = null;
+    };
+
+    document.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || document.documentElement.dataset.motion !== 'full') return;
+        const target = e.target.closest?.('.hero-card:not(.skeleton-card)');
+        if (target !== card) {
+            reset();
+            card = target;
+        }
+        if (!card) return;
+        point = { x: e.clientX, y: e.clientY };
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (!card || !point) return;
+            const rect = card.getBoundingClientRect();
+            const x = (point.x - rect.left) / rect.width - 0.5;
+            const y = (point.y - rect.top) / rect.height - 0.5;
+            card.classList.add('is-tilting');
+            card.style.setProperty('--tilt-x', `${(x * 10).toFixed(2)}deg`);
+            card.style.setProperty('--tilt-y', `${(-y * 10).toFixed(2)}deg`);
+        });
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', reset);
+    window.addEventListener('hashchange', reset);
+}
+
+// Préférences modifiées dans la console : décor de la fiche remonté si besoin
+function setupPrefsReactions() {
+    let previous = { scenes: getPrefs().scenes, motion: motionLevel() };
+    onPrefsChange((prefs) => {
+        const next = { scenes: prefs.scenes, motion: motionLevel() };
+        if (next.scenes !== previous.scenes || next.motion !== previous.motion) {
+            refreshScene();
+        }
+        previous = next;
+    });
+}
+
 function renderFooter() {
     const footer = document.getElementById('site-footer');
     if (!footer) return;
@@ -178,6 +234,11 @@ async function start() {
     setupSearch();
     setupFavoriteDelegation();
     setupCardScenes();
+    setupCardTilt();
+    setupPrefsReactions();
+    setupOperatorConsole(document.getElementById('console-toggle'));
+    setupKonami();
+    mountHud();
     renderFooter();
     updateFavoriteCounter();
 
@@ -185,7 +246,8 @@ async function start() {
         appElement,
         resolve: resolveRoute,
         ensureData: ensureDataLoaded,
-        onNavigate: ({ request }) => {
+        onNavigate: ({ request, firstRender }) => {
+            if (!firstRender) play(request.resource === 'hero' ? 'open' : 'nav');
             updateNavigation(request);
             syncSearchInput(request);
         }

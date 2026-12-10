@@ -131,16 +131,18 @@ export default class Router {
             Router.rememberListHash(window.location.hash);
         }
 
-        this.appElement.innerHTML = html;
-        if (typeof view.afterRender === 'function') {
-            view.afterRender();
-        }
+        const swap = () => {
+            this.appElement.innerHTML = html;
+            if (typeof view.afterRender === 'function') {
+                view.afterRender();
+            }
+            document.title = view.title ? `${view.title} · N.E.X.U.S.` : DEFAULT_TITLE;
+            const target = isNew ? 0 : (this.positions.get(key) || 0);
+            window.scrollTo(0, target);
+            this.positions.set(key, target);
+        };
 
-        document.title = view.title ? `${view.title} · N.E.X.U.S.` : DEFAULT_TITLE;
-
-        const target = isNew ? 0 : (this.positions.get(key) || 0);
-        window.scrollTo(0, target);
-        this.positions.set(key, target);
+        await this.transition(swap);
 
         if (this.onNavigate) {
             this.onNavigate({ request, view, firstRender: this.firstRender });
@@ -150,6 +152,41 @@ export default class Router {
             this.focusTitle();
         }
         this.firstRender = false;
+    }
+
+    // Transition de page (150 ms) : View Transitions API si disponible, sinon
+    // classe CSS sur la nouvelle vue. Rien en animation réduite ou au premier rendu.
+    async transition(render) {
+        const full = document.documentElement.dataset.motion === 'full';
+        // Le rendu ne doit avoir lieu qu'une fois, quel que soit le chemin pris
+        let done = false;
+        const swap = () => {
+            if (done) return;
+            done = true;
+            render();
+        };
+        if (this.firstRender || !full || document.hidden) {
+            swap();
+            return;
+        }
+        if (typeof document.startViewTransition === 'function') {
+            const vt = document.startViewTransition(swap);
+            vt.ready.catch(() => {});
+            vt.finished.catch(() => {});
+            // Filet de sécurité : si le navigateur ne peint plus (onglet en arrière-plan),
+            // le rappel de la transition peut tarder indéfiniment
+            const timeout = new Promise(resolve => setTimeout(resolve, 400));
+            await Promise.race([vt.updateCallbackDone.catch(() => {}), timeout]);
+            if (!done) {
+                vt.skipTransition?.();
+                swap();
+            }
+            return;
+        }
+        swap();
+        this.appElement.classList.remove('page-enter');
+        void this.appElement.offsetWidth;
+        this.appElement.classList.add('page-enter');
     }
 
     // Déplace le focus sur le titre de la vue pour les lecteurs d'écran et le clavier

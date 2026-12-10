@@ -61,9 +61,9 @@ const CSS = `
     font-family: 'Bebas Neue', Impact, sans-serif;
     font-size: clamp(2.8rem, 7vw, 4rem);
     letter-spacing: 0.32em;
-    color: #7ccc5a;
+    color: var(--accent);
     line-height: 1;
-    text-shadow: 0 0 28px rgba(124,204,90,0.45);
+    text-shadow: 0 0 28px rgba(var(--accent-rgb),0.45);
 }
 
 .nb-subtitle {
@@ -77,11 +77,11 @@ const CSS = `
     width: 180px;
     height: 240px;
     margin: 0 auto;
-    border: 2px solid rgba(124,204,90,0.4);
+    border: 2px solid rgba(var(--accent-rgb),0.4);
     overflow: hidden;
-    background: rgba(124,204,90,0.05);
+    background: rgba(var(--accent-rgb),0.05);
     position: relative;
-    box-shadow: 0 0 16px rgba(124,204,90,0.2), inset 0 0 16px rgba(124,204,90,0.1);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb),0.2), inset 0 0 16px rgba(var(--accent-rgb),0.1);
 }
 
 .nb-hero-image img {
@@ -107,7 +107,7 @@ const CSS = `
     font-size: 0.7rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #7ccc5a;
+    color: var(--accent);
     font-weight: 700;
 }
 
@@ -115,14 +115,14 @@ const CSS = `
     font-size: 0.78rem;
     letter-spacing: 0.08em;
     font-weight: 700;
-    color: #7ccc5a;
+    color: var(--accent);
 }
 
 .nb-bar-wrap {
     width: 100%;
     height: 16px;
-    background: rgba(124,204,90,0.07);
-    border: 1px solid rgba(124,204,90,0.28);
+    background: rgba(var(--accent-rgb),0.07);
+    border: 1px solid rgba(var(--accent-rgb),0.28);
     overflow: hidden;
     position: relative;
 }
@@ -146,7 +146,7 @@ const CSS = `
     width: 6px; height: 100%;
     background: #9de87a;
     opacity: 0.8;
-    box-shadow: 0 0 8px #7ccc5a;
+    box-shadow: 0 0 8px var(--accent);
 }
 
 .nb-bar-segments {
@@ -185,7 +185,7 @@ const CSS = `
 }
 
 .nb-log-prefix {
-    color: rgba(124,204,90,0.4);
+    color: rgba(var(--accent-rgb),0.4);
     flex-shrink: 0;
 }
 
@@ -200,7 +200,7 @@ const CSS = `
 .nb-cursor {
     display: inline-block;
     width: 7px; height: 0.85em;
-    background: #7ccc5a;
+    background: var(--accent);
     vertical-align: middle;
     margin-left: 2px;
     animation: nb-blink 0.7s step-end infinite;
@@ -209,7 +209,7 @@ const CSS = `
 .nb-status-row {
     display: flex;
     gap: 1.6rem;
-    border-top: 1px solid rgba(124,204,90,0.15);
+    border-top: 1px solid rgba(var(--accent-rgb),0.15);
     padding-top: 0.9rem;
 }
 
@@ -221,7 +221,7 @@ const CSS = `
 }
 
 .nb-stat strong {
-    color: #7ccc5a;
+    color: var(--accent);
     font-weight: 700;
     display: block;
     font-size: 0.78rem;
