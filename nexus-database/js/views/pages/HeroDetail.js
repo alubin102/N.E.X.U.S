@@ -9,6 +9,7 @@ import { STAT_KEYS, STAT_LABELS, totalPower, threatLevel } from '../../services/
 import { extractAccent } from '../../services/accentColor.js';
 import { recordVisit } from '../../services/history.js';
 import { linkifyHeroes, relatedHeroes } from '../../services/linker.js';
+import { mountHeroScene, unmountScene, renderDebugPicker, sceneFor, SCENE_LABELS } from '../../scenes/index.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
 import {
@@ -24,7 +25,7 @@ export const matricule = (id) => `#${String(id).padStart(4, '0')}`;
 
 class HeroDetail {
     // Fourni par le module de scènes (phase 5) pour rapprocher les héros d'un même univers
-    static sceneOf = null;
+    static sceneOf = sceneFor;
 
     constructor({ id }) {
         this.rawId = id;
@@ -80,7 +81,11 @@ class HeroDetail {
                 <div class="dossier-inner">
                     <div class="dossier-topbar">
                         <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
-                        <span class="dossier-id">DOSSIER ${id}</span>
+                        <span class="dossier-id">DOSSIER ${id} <span class="dossier-sector">· Secteur ${esc(SCENE_LABELS[sceneFor(hero)])}</span></span>
+                    </div>
+
+                    <div class="dossier-vista" aria-hidden="true">
+                        <span class="vista-label">Vue sur le secteur : ${esc(SCENE_LABELS[sceneFor(hero)])}</span>
                     </div>
 
                     <div class="dossier-sheet">
@@ -259,6 +264,15 @@ class HeroDetail {
         this.attachRatingForm(appElement);
         recordVisit(this.hero.id);
         this.applyAccent(appElement);
+
+        const host = appElement.querySelector('.scene-host');
+        mountHeroScene(this.hero, host);
+        this.removeDebug = renderDebugPicker(this.hero, host);
+    }
+
+    destroy() {
+        unmountScene();
+        if (this.removeDebug) this.removeDebug();
     }
 
     // Couleur d'accent tirée du portrait, appliquée une fois l'image chargée

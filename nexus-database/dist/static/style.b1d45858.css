@@ -2488,3 +2488,216 @@ html[data-motion="reduced"] .stat-fill {
         gap: 0.5rem;
     }
 }
+
+/* ── DÉCORS D'UNIVERS ── */
+.dossier {
+    background-color: var(--bg-base);
+}
+
+.scene {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    animation: scene-in 0.8s ease both;
+}
+
+.scene-layer,
+.scene-canvas,
+.scene-flash,
+.scene-veil {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.scene-layer {
+    will-change: transform;
+}
+
+/* Sur la fiche, l'horizon des décors tombe au niveau de la bande du haut, seule zone
+   où le décor n'est pas recouvert par les panneaux */
+.scene:not(.scene-light) .scene-layer {
+    height: 58vh;
+    min-height: 320px;
+}
+
+/* Voile de lisibilité : au moins 55 % d'opacité, plus sombre vers le bas où vit le texte */
+.scene-veil {
+    background:
+        linear-gradient(180deg, rgba(4, 9, 14, 0.15) 0%, var(--veil-tint, rgba(4, 9, 14, 0.5)) 32%, rgba(4, 9, 14, 0.82) 62%, rgba(4, 9, 14, 0.9) 100%);
+}
+
+.scene-flash {
+    background: #dfe8ff;
+    opacity: 0;
+}
+
+.scene-flash.on {
+    animation: scene-flash 0.5s ease-out;
+}
+
+@keyframes scene-flash {
+    0% { opacity: calc(var(--flash, 0.3) * 0.6); }
+    8% { opacity: 0; }
+    16% { opacity: var(--flash, 0.3); }
+    100% { opacity: 0; }
+}
+
+@keyframes scene-in {
+    from { opacity: 0; }
+}
+
+/* Texte posé directement sur le décor : bandeau sombre garanti */
+.dossier-topbar,
+.dossier-identity {
+    background: rgba(4, 9, 14, 0.82);
+    padding: 0.6rem 0.8rem;
+}
+
+/* Fenêtre sur le décor en haut de la fiche */
+.dossier-vista {
+    height: clamp(150px, 28vh, 300px);
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--hero-accent) 50%, transparent);
+}
+
+.vista-label {
+    padding: 0.2rem 0.6rem;
+    background: rgba(4, 9, 14, 0.85);
+    color: var(--hero-accent);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+html[data-scenes="off"] .dossier-vista {
+    display: none;
+}
+
+.dossier-identity {
+    border-left: 3px solid var(--hero-accent);
+}
+
+.dossier .hero-stats,
+.dossier .info-section,
+.dossier .related,
+.dossier .rating-section {
+    /* Pas de backdrop-filter : refaire le flou d'un décor animé à chaque image fait
+       tomber l'affichage de 60 à 17 images par seconde */
+    background-color: rgba(4, 9, 14, 0.88);
+}
+
+.dossier-sector {
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+}
+
+/* Version légère au survol des cartes */
+.hero-card-body {
+    position: relative;
+    isolation: isolate;
+}
+
+.card-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+}
+
+.card-scene .scene {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    animation-duration: 0.3s;
+}
+
+.card-scene .scene-veil {
+    background: rgba(4, 9, 14, 0.7);
+}
+
+.scene-debug {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 9500;
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.7rem;
+    background: #050c12;
+    border: 1px solid var(--warning);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.scene-debug label {
+    color: var(--warning);
+    font-weight: 700;
+}
+
+.scene-debug select {
+    background: #04090e;
+    color: var(--text-main);
+    border: 1px solid var(--line-strong);
+    padding: 0.3rem;
+    font: inherit;
+}
+
+/* Animations SVG des scènes : seulement en mouvement complet */
+.scene.is-animated .sl-beam { animation: sl-beam 11s ease-in-out infinite alternate; transform-box: view-box; }
+.scene.is-animated .sl-cloud { animation: drift 60s linear infinite; }
+.scene.is-animated .win { animation: win-flicker 9s steps(1) infinite; animation-delay: var(--d); }
+.scene.is-animated .star { animation: twinkle 3s ease-in-out infinite; animation-delay: var(--d); }
+.scene.is-animated .ring-pulse { animation: ring-pulse 3.2s ease-in-out infinite; animation-delay: var(--d); transform-box: view-box; }
+.scene.is-animated .sun-pulse { animation: sun-pulse 6s ease-in-out infinite; animation-delay: var(--d, 0s); transform-box: view-box; }
+.scene.is-animated .shimmer { animation: shimmer 7s ease-in-out infinite; }
+.scene.is-animated .speed-line { animation: speed-line 0.9s linear infinite; animation-delay: var(--d); }
+.scene.is-animated .glint { animation: glint 3s ease-in-out infinite; animation-delay: var(--d); }
+.scene.is-animated .ray { animation: ray 8s ease-in-out infinite alternate; animation-delay: var(--d); }
+.scene.is-animated .kelp { animation: kelp 6s ease-in-out infinite alternate; transform-box: view-box; }
+.scene.is-animated .aurora { animation: aurora 14s ease-in-out infinite alternate; }
+.scene.is-animated .aurora-2 { animation-duration: 19s; animation-direction: alternate-reverse; }
+.scene.is-animated .tech-glow { animation: tech-glow 3s ease-in-out infinite; animation-delay: var(--d); }
+.scene.is-animated .neon { animation: neon 5s steps(1) infinite; animation-delay: var(--d); }
+.scene.is-animated .neon-fast { animation-duration: 2.3s; }
+.scene.is-animated .spin { animation: spin var(--spin, 40s) linear infinite; transform-box: view-box; }
+.scene.is-animated .spin-rev { animation-direction: reverse; }
+.scene.is-animated .scan-sweep { animation: scan-sweep 5s linear infinite; }
+.scene.is-animated .chain { animation: chain 5s ease-in-out infinite alternate; transform-box: view-box; }
+
+@keyframes sl-beam { from { transform: rotate(-24deg); } to { transform: rotate(18deg); } }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-400px); } }
+@keyframes win-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.2; } 52% { opacity: 1; } }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+@keyframes ring-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.96); } 50% { opacity: 0.85; transform: scale(1.04); } }
+@keyframes sun-pulse { 50% { transform: scale(1.04); opacity: 0.85; } }
+@keyframes shimmer { 0% { transform: skewX(-18deg) translateX(0); } 100% { transform: skewX(-18deg) translateX(1700px); } }
+@keyframes speed-line { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -300; } }
+.speed-line { stroke-dasharray: 120 180; }
+@keyframes glint { 50% { opacity: 0.2; } }
+@keyframes ray { from { opacity: 0.4; transform: translateX(-30px); } to { opacity: 0.9; transform: translateX(30px); } }
+@keyframes kelp { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes aurora { from { transform: translateX(-60px) skewX(-6deg); opacity: 0.7; } to { transform: translateX(60px) skewX(6deg); opacity: 1; } }
+@keyframes tech-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes neon { 0%, 100% { opacity: 1; } 30% { opacity: 0.3; } 32% { opacity: 1; } 34% { opacity: 0.4; } 36% { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes scan-sweep { from { transform: translateY(0); } to { transform: translateY(860px); } }
+@keyframes chain { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+
+html[data-scenes="off"] .scene-host,
+html[data-scenes="off"] .card-scene {
+    display: none;
+}
+
+html[data-motion="none"] .scene {
+    animation: none;
+}
