@@ -14,6 +14,7 @@ import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
 import { scrambleText, countUp } from '../../components/effects.js';
 import { isMotionFull } from '../../services/prefs.js';
+import { renderCompareButton } from '../../components/compare.js';
 import {
     translateAlignment, translateGender, translateRace, translateColor,
     formatHeight, formatWeight, imperialTitle, displayValue, alignmentKey
@@ -106,7 +107,7 @@ class HeroDetail {
                                     <figcaption>Photo d'identification · ${id}</figcaption>
                                 </figure>
                                 ${renderFavoriteButton(hero, { large: true })}
-                                <div class="dossier-actions" data-slot="actions"></div>
+                                <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}</div>
                             </aside>
 
                             <div class="hero-detail-content">

@@ -5,6 +5,7 @@ import { renderStars } from './stars.js';
 import { NO_PHOTO } from './noPhoto.js';
 import { alignmentKey, translateAlignment } from '../services/i18n.js';
 import { totalPower } from '../services/heroStats.js';
+import { renderCompareButton } from './compare.js';
 
 const esc = Utils.escapeHtml;
 
@@ -94,9 +95,12 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
                 <p class="hero-publisher">${esc(hero.publisher)}<span class="visually-hidden">, ${esc(translateAlignment(hero.biography?.alignment))}</span></p>
                 ${renderPowerGauge(hero)}
                 ${avgRating > 0 ? `<div class="hero-rating">${renderStars(avgRating, { withValue: true })}</div>` : ''}
-                <a href="#/hero/${hero.id}" class="btn btn-small card-link">
-                    Détails<span class="visually-hidden"> : ${esc(hero.name)}</span>
-                </a>
+                <div class="card-actions">
+                    <a href="#/hero/${hero.id}" class="btn btn-small card-link">
+                        Détails<span class="visually-hidden"> : ${esc(hero.name)}</span>
+                    </a>
+                    ${renderCompareButton(hero, { small: true })}
+                </div>
             </div>
         </article>`;
 }

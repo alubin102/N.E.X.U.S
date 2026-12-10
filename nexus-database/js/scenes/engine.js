@@ -265,9 +265,11 @@ class SceneController {
 }
 
 // Chaque module de scène exporte { key, label, mount, unmount } construit ici.
-// Monter une scène démonte la précédente : jamais deux boucles en même temps.
+// Monter une scène démonte la précédente : un seul décor actif (ou un seul
+// groupe, pour l'écran partagé du Versus).
 export function createScene(def) {
     const scene = {
+        def,
         key: def.key,
         label: def.label,
         mount(container, options = {}) {
@@ -284,6 +286,23 @@ export function createScene(def) {
         }
     };
     return scene;
+}
+
+// Plusieurs décors légers montés ensemble (écran partagé du Versus). Ils occupent
+// l'unique place « active » : monter une autre scène les détruit tous.
+export function mountGroup(entries) {
+    unmountActive();
+    const controllers = entries.map(({ def, container, options = {} }) => {
+        const controller = new SceneController(def, container, { ...options, light: true });
+        controller.sceneKey = def.key;
+        return controller;
+    });
+    active = {
+        def: null,
+        controllers,
+        destroy: () => controllers.forEach(c => c.destroy())
+    };
+    return controllers;
 }
 
 export function unmountActive() {

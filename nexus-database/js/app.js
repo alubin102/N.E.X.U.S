@@ -17,6 +17,8 @@ import HeroesList from './views/pages/HeroesList.js';
 import HeroDetail from './views/pages/HeroDetail.js';
 import Favorites from './views/pages/Favorites.js';
 import Error404 from './views/pages/Error404.js';
+import Versus from './views/pages/Versus.js';
+import { startCompare } from './components/compare.js';
 
 let dataLoadingPromise = null;
 let router = null;
@@ -61,6 +63,8 @@ function resolveRoute(request) {
             break;
         case 'favorites':
             return { View: Favorites, params: {}, needsData: true };
+        case 'versus':
+            return { View: Versus, params: { idA: id, idB: request.verb }, needsData: true };
         default:
             break;
     }
@@ -119,6 +123,15 @@ function setupFavoriteDelegation() {
         if (hero) HeroProvider.toggleFavorite(hero);
     });
 
+    // « Comparer » (cartes et fiche) : choix de l'adversaire dans la recherche
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-compare]');
+        if (!btn) return;
+        e.preventDefault();
+        const hero = HeroProvider.getHeroById(btn.dataset.compare);
+        if (hero) startCompare(hero, { returnFocus: btn });
+    });
+
     window.addEventListener('nexus:favorites', (e) => {
         syncFavoriteButtons(e.detail.id, e.detail.isFavorite);
         play(e.detail.isFavorite ? 'favOn' : 'favOff');
@@ -148,7 +161,7 @@ function setupCardScenes() {
         const card = e.target.closest?.('.hero-card:not(.skeleton-card)');
         if (card === current) return;
         leave();
-        if (!card || document.documentElement.dataset.motion !== 'full' || document.querySelector('.dossier')) return;
+        if (!card || document.documentElement.dataset.motion !== 'full' || document.querySelector('.dossier, .versus')) return;
         const hero = HeroProvider.getHeroById(card.dataset.heroId);
         if (!hero) return;
         current = card;

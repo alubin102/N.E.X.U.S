@@ -1,6 +1,6 @@
 // Registre complet des scènes. Chargé à la demande (chunk « scenes ») : le bundle
 // principal n'embarque que index.js et assign.js.
-import { unmountActive, activeScene } from './engine.js';
+import { unmountActive, activeScene, mountGroup } from './engine.js';
 import gotham from './defs/gotham.js';
 import oa from './defs/oa.js';
 import metropolis from './defs/metropolis.js';
@@ -28,6 +28,15 @@ export const SCENES = {
 export function mountScene(key, container, options = {}) {
     const scene = SCENES[key] || SCENES.tactical;
     return scene.mount(container, options);
+}
+
+// [{ key, container, options }] → décors montés côte à côte
+export function mountScenes(entries) {
+    return mountGroup(entries.map(({ key, container, options }) => ({
+        def: (SCENES[key] || SCENES.tactical).def,
+        container,
+        options
+    })));
 }
 
 export { unmountActive, activeScene };

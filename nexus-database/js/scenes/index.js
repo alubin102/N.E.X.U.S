@@ -6,6 +6,7 @@ import { getPrefs } from '../services/prefs.js';
 let registryPromise = null;
 let mountToken = 0;
 let lastMount = null;
+let lastVersus = null;
 
 export function loadScenes() {
     if (!registryPromise) {
@@ -29,13 +30,31 @@ export function debugScene() {
 // Monte la scène d'un héros dans container. Renvoie null si désactivé ou dépassé
 // par une navigation plus récente.
 export async function mountHeroScene(hero, container, { light = false, key = null } = {}) {
-    if (!light) lastMount = { hero, container, key };
+    if (!light) {
+        lastMount = { hero, container, key };
+        lastVersus = null;
+    }
     if (!container || !scenesEnabled()) return null;
     const token = ++mountToken;
     const sceneKey = key || (light ? sceneFor(hero) : (debugScene() || sceneFor(hero)));
     const registry = await loadScenes();
     if (token !== mountToken || !container.isConnected) return null;
     return registry.mountScene(sceneKey, container, { light, seed: hero.id });
+}
+
+// Écran partagé : décors des deux héros, en version légère
+export async function mountVersusScenes(pairs) {
+    lastMount = null;
+    lastVersus = pairs;
+    if (!scenesEnabled() || pairs.some(({ container }) => !container)) return null;
+    const token = ++mountToken;
+    const registry = await loadScenes();
+    if (token !== mountToken || pairs.some(({ container }) => !container.isConnected)) return null;
+    return registry.mountScenes(pairs.map(({ hero, container }) => ({
+        key: sceneFor(hero),
+        container,
+        options: { seed: hero.id }
+    })));
 }
 
 export async function unmountScene() {
@@ -48,6 +67,11 @@ export async function unmountScene() {
 // Préférences modifiées (décors, niveau d'animation) : on remonte la scène de la fiche
 export async function refreshScene() {
     await unmountScene();
+    if (lastVersus && lastVersus.every(({ container }) => container.isConnected)) {
+        lastVersus.forEach(({ container }) => container.replaceChildren());
+        await mountVersusScenes(lastVersus);
+        return;
+    }
     if (!lastMount || !lastMount.container.isConnected) {
         lastMount = null;
         return;
