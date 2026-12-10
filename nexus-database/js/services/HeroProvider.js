@@ -380,13 +380,12 @@ export default class HeroProvider {
         hero.averageRating = Math.round(average * 10) / 10;
     }
 
+    // Seuls les héros notés sont stockés (quelques octets au lieu de 731 entrées vides)
     static saveRatings() {
         try {
-            const ratingsData = HeroProvider.heroes.map(h => ({
-                id: h.id,
-                ratings: h.ratings || [],
-                averageRating: h.averageRating || 0
-            }));
+            const ratingsData = HeroProvider.heroes
+                .filter(h => h.ratings && h.ratings.length > 0)
+                .map(h => ({ id: h.id, ratings: h.ratings }));
             localStorage.setItem(HeroProvider.ratingsKey, JSON.stringify(ratingsData));
         } catch (error) {
             console.error('Erreur sauvegarde notations:', error);
@@ -398,16 +397,77 @@ export default class HeroProvider {
             const data = localStorage.getItem(HeroProvider.ratingsKey);
             if (!data) return;
             const ratingsData = JSON.parse(data);
+            if (!Array.isArray(ratingsData)) return;
             ratingsData.forEach(rd => {
                 const hero = HeroProvider.getHeroById(rd.id);
-                if (hero) {
-                    hero.ratings = rd.ratings || [];
-                    hero.averageRating = rd.averageRating || 0;
+                if (hero && Array.isArray(rd.ratings)) {
+                    hero.ratings = rd.ratings;
+                    HeroProvider.updateAverageRating(hero.id);
                 }
             });
+            // Ancien format (une entrée par héros, même vide) : réécrit en format compact
+            if (ratingsData.some(rd => !rd.ratings || rd.ratings.length === 0)) {
+                HeroProvider.saveRatings();
+            }
         } catch (error) {
             console.error('Erreur chargement notations:', error);
         }
     }
 
+    // ---------- Export / import (console opérateur) ----------
+
+    static exportData() {
+        return {
+            format: 'nexus-export',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            favorites: Array.from(HeroProvider.favorites.keys()),
+            ratings: HeroProvider.heroes
+                .filter(h => h.ratings && h.ratings.length > 0)
+                .map(h => ({ id: h.id, name: h.name, ratings: h.ratings }))
+        };
+    }
+
+    // Fusion : favoris ajoutés, avis ajoutés sans doublon. Renvoie le bilan.
+    static importData(data) {
+        if (!data || data.format !== 'nexus-export' || !Array.isArray(data.favorites) || !Array.isArray(data.ratings)) {
+            throw new Error('Fichier non reconnu : export N.E.X.U.S. attendu.');
+        }
+        let favorites = 0;
+        let ratings = 0;
+
+        data.favorites.forEach(rawId => {
+            const hero = HeroProvider.getHeroById(rawId);
+            if (hero && !HeroProvider.isFavorite(hero.id)) {
+                HeroProvider.favorites.set(hero.id, hero);
+                favorites += 1;
+            }
+        });
+
+        data.ratings.forEach(entry => {
+            const hero = HeroProvider.getHeroById(entry?.id);
+            if (!hero || !Array.isArray(entry.ratings)) return;
+            if (!hero.ratings) hero.ratings = [];
+            const seen = new Set(hero.ratings.map(r => `${r.date}|${r.score}|${r.comment}`));
+            entry.ratings.forEach(r => {
+                const score = Math.round(Number(r?.score));
+                if (!Number.isFinite(score) || score < 1 || score > 5) return;
+                const rating = {
+                    score,
+                    comment: String(r.comment ?? '').slice(0, CONFIG.ui.ratingMaxLength),
+                    date: typeof r.date === 'string' && !Number.isNaN(Date.parse(r.date)) ? r.date : new Date().toISOString()
+                };
+                const key = `${rating.date}|${rating.score}|${rating.comment}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                hero.ratings.push(rating);
+                ratings += 1;
+            });
+            HeroProvider.updateAverageRating(hero.id);
+        });
+
+        HeroProvider.saveFavorites();
+        HeroProvider.saveRatings();
+        return { favorites, ratings };
+    }
 }

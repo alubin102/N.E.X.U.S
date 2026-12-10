@@ -23,9 +23,11 @@ module.exports = (env, argv) => {
             historyApiFallback: true,
             // /api/* est servi par le Worker : lancer `npx wrangler dev` à la racine du dépôt
             proxy: [{ context: ['/api'], target: 'http://localhost:8787' }],
-            static: {
-                directory: path.join(__dirname)
-            }
+            static: [
+                { directory: path.join(__dirname) },
+                // favicon, manifeste et icônes servis à la racine comme en production
+                { directory: path.join(__dirname, 'public') }
+            ]
         },
         devtool: isProduction ? false : 'source-map',
         module: {

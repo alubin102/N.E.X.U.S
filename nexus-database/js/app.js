@@ -11,6 +11,8 @@ import { play } from './services/sound.js';
 import { mountHud } from './components/hud.js';
 import { setupOperatorConsole } from './components/operatorConsole.js';
 import { setupKonami } from './components/redAlert.js';
+import { setupDataTransfer } from './components/dataTransfer.js';
+import { toast } from './components/toast.js';
 
 import Home from './views/pages/Home.js';
 import HeroesList from './views/pages/HeroesList.js';
@@ -132,6 +134,25 @@ function setupFavoriteDelegation() {
         if (hero) startCompare(hero, { returnFocus: btn });
     });
 
+    // « Partager » : partage natif (mobile) ou copie du lien d'aperçu
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-share]');
+        if (!btn) return;
+        const hero = HeroProvider.getHeroById(btn.dataset.share);
+        if (!hero) return;
+        const url = `${location.origin}/dossier/${hero.id}`;
+        try {
+            if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+                await navigator.share({ title: `${hero.name} · N.E.X.U.S.`, url });
+                return;
+            }
+            await navigator.clipboard.writeText(url);
+            toast(`Lien du dossier copié : ${url}`);
+        } catch (error) {
+            if (error?.name !== 'AbortError') toast(`Lien du dossier : ${url}`, { duration: 6000 });
+        }
+    });
+
     window.addEventListener('nexus:favorites', (e) => {
         syncFavoriteButtons(e.detail.id, e.detail.isFavorite);
         play(e.detail.isFavorite ? 'favOn' : 'favOff');
@@ -227,6 +248,33 @@ function setupPrefsReactions() {
     });
 }
 
+// Mode hors ligne : service worker (build de production uniquement) et signal réseau
+function setupOffline() {
+    const setState = () => {
+        document.documentElement.dataset.network = navigator.onLine ? 'online' : 'offline';
+        const link = document.querySelector('.hud-link');
+        if (link) link.lastChild.textContent = navigator.onLine ? 'LIAISON SAT' : 'LIAISON PERDUE';
+    };
+    window.addEventListener('offline', () => {
+        setState();
+        toast('Liaison perdue : mode hors ligne, dossiers servis depuis le cache.', { type: 'error', duration: 5000 });
+    });
+    window.addEventListener('online', () => {
+        setState();
+        toast('Liaison satellite rétablie.');
+    });
+    setState();
+
+    const isProductionBuild = !!document.querySelector('script[src*="static/main."]');
+    if ('serviceWorker' in navigator && isProductionBuild) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(() => {
+                // pas de service worker (navigation privée…) : l'application fonctionne en ligne
+            });
+        });
+    }
+}
+
 function renderFooter() {
     const footer = document.getElementById('site-footer');
     if (!footer) return;
@@ -251,7 +299,9 @@ async function start() {
     setupPrefsReactions();
     setupOperatorConsole(document.getElementById('console-toggle'));
     setupKonami();
+    setupDataTransfer();
     mountHud();
+    setupOffline();
     renderFooter();
     updateFavoriteCounter();
 
@@ -280,6 +330,12 @@ async function start() {
         if (!back) return;
         e.preventDefault();
         router.backToList();
+    });
+
+    // Import de sauvegarde : compteur et vue courante à jour
+    window.addEventListener('nexus:data-imported', () => {
+        updateFavoriteCounter({ flash: true });
+        router.route();
     });
 
     document.documentElement.style.overflow = 'hidden';

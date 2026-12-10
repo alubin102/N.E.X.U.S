@@ -30,3 +30,10 @@ export function renderCompareButton(hero, { small = false } = {}) {
         <span aria-hidden="true">⚔</span> <span class="compare-text">Comparer</span><span class="visually-hidden"> ${Utils.escapeHtml(hero.name)} avec un autre héros</span>
     </button>`;
 }
+
+// Lien de partage : /dossier/:id porte l'aperçu (Open Graph) du héros
+export function renderShareButton(hero) {
+    return `<button type="button" class="btn btn-secondary share-btn" data-share="${hero.id}">
+        <span aria-hidden="true">⇪</span> Partager<span class="visually-hidden"> le dossier ${Utils.escapeHtml(hero.name)}</span>
+    </button>`;
+}

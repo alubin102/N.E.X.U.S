@@ -1079,7 +1079,7 @@ section {
     background: rgba(4, 9, 14, 0.6);
     border: 1px solid var(--line);
     padding: 1.2rem;
-    font-family: 'Courier New', Courier, monospace;
+    font-family: var(--font-mono);
     font-size: 0.85rem;
     color: var(--text-muted);
     margin: 1.5rem 0;
@@ -4083,4 +4083,57 @@ html[data-motion="full"] .verdict-bar span {
         clip: rect(0 0 0 0);
         white-space: nowrap;
     }
+}
+
+/* ══════════════════ PHASE 8 ══════════════════ */
+
+.dossier-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.dossier-actions .btn {
+    width: 100%;
+    padding-inline: 0.5rem;
+}
+
+.console-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.console-data-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.console-import {
+    cursor: pointer;
+}
+
+.console-import:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.console-status:empty {
+    display: none;
+}
+
+.console-status {
+    font-size: 0.82rem;
+    color: var(--accent);
+}
+
+/* Hors ligne : la liaison du HUD passe en alerte */
+html[data-network="offline"] .hud-link {
+    color: #ff6b6b;
+}
+
+html[data-network="offline"] .hud-dot {
+    background: #ff6b6b;
+    box-shadow: 0 0 8px #ff6b6b;
 }

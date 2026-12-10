@@ -1,80 +1,67 @@
+# N.E.X.U.S. · Base de données classifiée
 
-# N.E.X.U.S - Base de Données de Super-Héros
+Répertoire de 731 super-héros et vilains, habillé en terminal d'agence secrète : dossiers, statistiques, niveaux de menace, décors d'univers animés, mode Versus. Application monopage en JavaScript natif (sans framework), compilée avec webpack et servie par un Cloudflare Worker.
 
-Application Single Page Application (SPA) pour explorer, noter et favoriser des super-héros.
+En ligne : https://n-e-x-u-s.antonin-lubin.workers.dev
 
-## Installation et Démarrage
+## Démarrer
 
 ```bash
-cd nexus-database
-npm install
-npm start
+npm install                        # racine : wrangler
+cd nexus-database && npm install   # webpack
+npm run build                      # dist/ (fichiers versionnés, sw.js, manifeste)
+cd .. && npx wrangler dev          # http://localhost:8787 (Worker + dist/)
 ```
 
-Visite `http://localhost:8080`
+Pour développer avec rechargement à chaud : `npx wrangler dev` à la racine (sert `/api`) et `npm start` dans `nexus-database` (http://localhost:8080, proxifie `/api` vers 8787).
 
-**Autres commandes**:
-- `npm run build` - Compilation production (minifiée)
-- `npm run dev` - Compilation développement
-- `npm run watch` - Watch mode
-- `npm run fetch-heroes` - Régénère `data/heroes.json` (instantané de l'API chargé en une seule requête), à relancer puis rebuilder si les données de l'API changent
+La clé SuperHero API ne vit que côté Worker :
+
+```bash
+npx wrangler secret put SUPERHERO_API_KEY   # production
+echo 'SUPERHERO_API_KEY=…' > .dev.vars        # local (fichier ignoré par git)
+```
+
+### Commandes (`nexus-database/`)
+
+| Commande | Rôle |
+|---|---|
+| `npm run build` | Build de production puis `scripts/postbuild.mjs` (CSS versionnée, `index.html`, `_headers`, `sw.js`, `og-index.json`, copie de `public/`) |
+| `npm start` | Serveur de développement webpack |
+| `npm run fetch-heroes` | Régénère `data/heroes.json` depuis l'API (variable `SUPERHERO_API_KEY`) |
+| `npm run normalize-heroes` | Normalise les éditeurs dans `data/heroes.json` |
+| `npm run icons` | Régénère les icônes PNG de `public/icons/` |
+
+`dist/` est versionné : le déploiement le sert tel quel, il faut donc reconstruire avant de commiter.
 
 ## Routes
 
-| Route | Page |
-|-------|------|
-| `/#/` | Accueil (stats globales) |
-| `/#/heroes` | Listing paginé (9 héros/page) |
-| `/#/hero/1` | Détail d'un héros |
-| `/#/favorites` | Mes favoris |
+| Route | Vue |
+|---|---|
+| `#/` | Accueil : radar, flux d'alertes, agent du jour, statistiques, derniers dossiers |
+| `#/heroes?publisher=&alignment=&gender=&sort=&page=` | Liste filtrable, 24 par page + « Charger plus » |
+| `#/search?q=` | Recherche (sans accents ni casse, nom, alias, nom complet) |
+| `#/hero/:id` | Dossier classifié |
+| `#/favorites` | Favoris |
+| `#/versus/:idA/:idB` | Confrontation (`#/versus` pour choisir) |
+| `/dossier/:id` | (Worker) aperçu Open Graph du héros, redirige vers `#/hero/:id` |
+| `/api/hero/:id`, `/api/image?url=` | (Worker) relais SuperHero API et portraits |
 
-**Paramètres**: `?publisher=Marvel` pour filtrer par éditeur
-
-## Configuration
-
-Fichier `config.js`:
-- API: superheroapi.com (731 héros)
-- PageSize: 9 héros par page
-- Débounce recherche: 500ms
-
-## Structure
-
-```
-js/
-├── app.js              # Routeur SPA
-├── config.js           # Config globale
-├── services/
-│   ├── HeroProvider.js # Gestion données + API
-│   ├── ImageLoader.js  # Lazy loading images
-│   └── Utils.js        # Utilitaires
-└── views/pages/        # Home, HeroesList, HeroDetail, Favorites
-```
+Débogage des décors : ajouter `?scene=gotham` (ou toute clé de `js/scenes/assign.js`) à une URL de fiche.
 
 ## Fonctionnalités
 
-Plusieurs vues (Home, Liste, Détail, Favoris)  
-Pagination (9 héros/page)  
-Recherche temps réel avec debounce  
-Notation 1-5 étoiles (localStorage)  
-Favoris (localStorage)  
-Lazy loading images (IntersectionObserver)  
-Routeur SPA avec hash  
-Webpack bundler + hot reload  
+- Recherche en combobox ARIA (raccourcis `/` et `Ctrl+K`), filtres et tri combinables dans l'URL.
+- Dossier : radar hexagonal, niveau de menace ALPHA → OMÉGA, couleur d'accent tirée du portrait, liens entre héros, dossiers liés, avis 1–5.
+- 16 décors d'univers + 3 replis par alignement, dessinés en SVG et canvas (aucune image ni symbole protégé), chargés à la demande.
+- Console opérateur : phosphore, lignes de balayage, niveau d'animation, décors, sons synthétisés (désactivés par défaut), export / import JSON des favoris et avis.
+- PWA : manifeste, service worker (coquille + données en cache, portraits en stale-while-revalidate), fonctionne hors ligne.
+- Accessibilité : focus visible, lien d'évitement, régions `aria-live`, `prefers-reduced-motion` respecté, contrastes AA.
 
-## Stockage Local
+## Stockage local
 
-- `hero_cache` - Cache des héros
-- `hero_favorites` - IDs favoris
-- `hero_ratings` - Notes et commentaires
+`hero_cache` (données), `hero_favorites`, `hero_ratings` (héros notés uniquement), `nexus_history` (10 derniers dossiers), `nexus_prefs` (console), `nexus_boot_seen` (sessionStorage).
 
-## Design
+## Sources
 
-Interface thématisée "système d'espionnage NEXUS" avec animations et gradient sombre.  
-**Aide design & quelques éléments visuels** : Claude IA
-
-## API Utilisée
-
-[superheroapi.com](https://www.superheroapi.com/) - 731 super-héros avec stats complètes
-
-
-
+Données : [SuperHero API](https://www.superheroapi.com/). Opérateur : Antonin Lubin.

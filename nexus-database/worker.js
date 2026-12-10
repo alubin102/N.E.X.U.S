@@ -64,9 +64,80 @@ async function handleHero(request, env, ctx, rawId) {
   return response;
 }
 
+// GET /dossier/:id : page d'aperçu pour les réseaux sociaux. Les robots ne lisent
+// pas le hash (#/hero/70) : cette URL porte les balises Open Graph du héros puis
+// renvoie le visiteur vers la fiche de l'application.
+const ALIGN_FR = { good: 'Héros', bad: 'Vilain', neutral: 'Neutre' };
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+let ogIndexPromise = null;
+
+async function handleDossier(request, env, rawId) {
+  const id = Number(rawId);
+  const url = new URL(request.url);
+  const target = Number.isInteger(id) ? `/#/hero/${id}` : '/#/';
+  let hero = null;
+  if (Number.isInteger(id)) {
+    try {
+      if (!ogIndexPromise) {
+        ogIndexPromise = env.ASSETS.fetch(new Request(new URL('/og-index.json', url))).then(r => (r.ok ? r.json() : {}));
+      }
+      hero = (await ogIndexPromise)[id] || null;
+    } catch {
+      ogIndexPromise = null;
+    }
+  }
+
+  const title = hero ? `${hero.n} · Dossier N.E.X.U.S. #${String(id).padStart(4, '0')}` : 'N.E.X.U.S. · Base de données classifiée';
+  const power = hero ? hero.s.reduce((sum, v) => sum + v, 0) : 0;
+  const description = hero
+    ? [hero.f && hero.f !== '-' && hero.f !== hero.n ? hero.f : '', hero.p, ALIGN_FR[hero.a] || '', power ? `puissance ${power}/600` : '']
+        .filter(Boolean).join(' · ')
+    : 'Répertoire classifié de 731 super-héros et vilains.';
+  const image = hero && hero.i ? new URL(`/api/image?url=${encodeURIComponent(hero.i)}`, url).toString() : new URL('/icons/icon-512.png', url).toString();
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<meta name="theme-color" content="#04090e">
+<meta property="og:site_name" content="N.E.X.U.S.">
+<meta property="og:type" content="profile">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:image" content="${escapeHtml(image)}">
+<meta property="og:url" content="${escapeHtml(url.toString())}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta http-equiv="refresh" content="0;url=${escapeHtml(target)}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head>
+<body style="background:#04090e;color:#d8ecd0;font-family:monospace">
+<p><a href="${escapeHtml(target)}" style="color:#7ccc5a">Ouvrir le dossier ${escapeHtml(hero ? hero.n : '')}</a></p>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: hero || !Number.isInteger(id) ? 200 : 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    const dossierMatch = url.pathname.match(/^\/dossier\/([^/]+)\/?$/);
+    if (dossierMatch) {
+      return handleDossier(request, env, dossierMatch[1]);
+    }
 
     const heroMatch = url.pathname.match(/^\/api\/hero\/([^/]+)$/);
     if (heroMatch) {

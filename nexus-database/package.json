@@ -9,7 +9,8 @@
     "fetch-heroes": "node scripts/fetch-heroes.mjs",
     "dev": "webpack --mode development",
     "watch": "webpack --mode development --watch",
-    "normalize-heroes": "node scripts/normalize-heroes.mjs"
+    "normalize-heroes": "node scripts/normalize-heroes.mjs",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {},
   "devDependencies": {
