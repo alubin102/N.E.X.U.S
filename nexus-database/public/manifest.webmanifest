@@ -1,7 +1,7 @@
 {
-  "name": "N.E.X.U.S. · Base de données classifiée",
+  "name": "N.E.X.U.S. · Base de données des super-héros",
   "short_name": "N.E.X.U.S.",
-  "description": "Répertoire classifié de 731 super-héros et vilains : dossiers, statistiques, confrontations.",
+  "description": "Répertoire de 731 super-héros et vilains : dossiers, statistiques, confrontations.",
   "lang": "fr",
   "start_url": "/#/",
   "scope": "/",

@@ -76,6 +76,9 @@ writeFileSync(path.join(dist, '_headers'), `/static/*
 
 /icons/*
   Cache-Control: public, max-age=604800
+
+/biomes/*
+  Cache-Control: public, max-age=604800
 `);
 
 console.log(`dist prêt : static/${bundle}, static/${cssName}, sw.js (${precache.length} fichiers en pré-cache)`);

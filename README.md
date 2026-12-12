@@ -1,4 +1,4 @@
-# N.E.X.U.S. · Base de données classifiée
+# N.E.X.U.S. · Base de données des super-héros
 
 Répertoire de 731 super-héros et vilains, habillé en terminal d'agence secrète : dossiers, statistiques, niveaux de menace, décors d'univers animés, mode Versus. Application monopage en JavaScript natif (sans framework), compilée avec webpack et servie par un Cloudflare Worker.
 
@@ -38,10 +38,10 @@ echo 'SUPERHERO_API_KEY=…' > .dev.vars        # local (fichier ignoré par git
 
 | Route | Vue |
 |---|---|
-| `#/` | Accueil : radar, flux d'alertes, agent du jour, statistiques, derniers dossiers |
-| `#/heroes?publisher=&alignment=&gender=&sort=&page=` | Liste filtrable, 24 par page + « Charger plus » |
+| `#/` | Accueil : trois entrées (Marvel, DC, tous) et derniers héros consultés |
+| `#/heroes?universe=&alignment=&gender=&sort=&page=` | Liste filtrable (`universe` : `marvel`, `dc`, `marvel-dc`, `all`, dernier choix retenu), 24 par page + « Charger plus » |
 | `#/search?q=` | Recherche (sans accents ni casse, nom, alias, nom complet) |
-| `#/hero/:id` | Dossier classifié |
+| `#/hero/:id` | Dossier du héros |
 | `#/favorites` | Favoris |
 | `#/versus/:idA/:idB` | Confrontation (`#/versus` pour choisir) |
 | `/dossier/:id` | (Worker) aperçu Open Graph du héros, redirige vers `#/hero/:id` |
@@ -53,7 +53,7 @@ Débogage des décors : ajouter `?scene=gotham` (ou toute clé de `js/scenes/ass
 
 - Recherche en combobox ARIA (raccourcis `/` et `Ctrl+K`), filtres et tri combinables dans l'URL.
 - Dossier : radar hexagonal, niveau de menace ALPHA → OMÉGA, couleur d'accent tirée du portrait, liens entre héros, dossiers liés, avis 1–5.
-- 16 décors d'univers + 3 replis par alignement, dessinés en SVG et canvas (aucune image ni symbole protégé), chargés à la demande.
+- Décors d'univers fixes (aucune animation). Une image par univers peut être déposée dans `nexus-database/public/biomes/<clé>.webp` (ou `.jpg`, `.png`), clés de `js/scenes/assign.js` (`asgard`, `newyork`, `wakanda`, `gotham`, `cosmos`…) ; sans image, le décor SVG de repli est dessiné une fois. L'accueil utilise `newyork` (Marvel), `gotham` (DC) et `cosmos` (tous).
 - Console opérateur : phosphore, lignes de balayage, niveau d'animation, décors, sons synthétisés (désactivés par défaut), export / import JSON des favoris et avis.
 - PWA : manifeste, service worker (coquille + données en cache, portraits en stale-while-revalidate), fonctionne hors ligne.
 - Accessibilité : focus visible, lien d'évitement, régions `aria-live`, `prefers-reduced-motion` respecté, contrastes AA.

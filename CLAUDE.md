@@ -15,8 +15,8 @@ SPA en JS natif (ES modules, webpack 5, aucun framework), servie par un Cloudfla
 ## Carte du code (`nexus-database/js/`)
 - `app.js` : résolution des routes, délégations globales (♥, Comparer, Partager), HUD, console, hors ligne, survol des cartes.
 - `router.js` : routeur par hash, scroll mémorisé par entrée d'historique (`history.state.nexusKey`), View Transitions avec filet de 400 ms. Une vue = classe avec `render()`, puis `afterRender()`, `destroy()` et `static skeleton()` en option.
-- `views/pages/` : Home, HeroesList (liste + recherche), HeroDetail (dossier), Favorites, Versus, Error404.
-- `services/` : HeroProvider (données, favoris, avis, export/import), heroStats (puissance, menace, tris), i18n (traductions, unités), prefs (console, `html[data-motion|phosphor|scenes]`), linker, accentColor, history, sound (WebAudio), versus (pronostic).
+- `views/pages/` : Home (épuré : 3 tuiles d'univers + récents), HeroesList (liste + recherche), HeroDetail (dossier), Favorites, Versus, Error404.
+- `services/` : universe (filtre Marvel/DC retenu dans prefs), HeroProvider (données, favoris, avis, export/import), heroStats (puissance, menace, tris), i18n (traductions, unités), prefs (console, `html[data-motion|phosphor|scenes]`), linker, accentColor, history, sound (WebAudio), versus (pronostic).
 - `components/` : heroCard, searchBox (combobox + mode `pick()` pour le Versus), radar (SVG), operatorConsole (`addConsoleSection`), effects (scramble, countUp), hud, redAlert (Konami), toast (`toast`, `announce`).
 - `scenes/` : `assign.js` (règles mots-clés + `SCENE_OVERRIDES` par id), `engine.js` (une seule scène ou un seul groupe actif), `defs/*.js` (une scène par fichier), `registry.js` (chunk chargé à la demande), `index.js` (API côté app).
 - `nexus-database/worker.js` : `/api/hero/:id` (secret `SUPERHERO_API_KEY`), `/api/image` (proxy superherodb), `/dossier/:id` (Open Graph via `og-index.json`).
@@ -26,7 +26,7 @@ SPA en JS natif (ES modules, webpack 5, aucun framework), servie par un Cloudfla
 - Échapper toute donnée injectée : `Utils.escapeHtml`.
 - Animations : vérifier `isMotionFull()` en JS, `html[data-motion="full"]` en CSS ; tout doit rester utilisable en `reduced`/`none`.
 - Couleurs d'accent : `var(--accent)` et `rgba(var(--accent-rgb), a)`, jamais `#7ccc5a` en dur (thèmes phosphore).
-- Décors : uniquement SVG, CSS et canvas, aucun logo ni symbole protégé.
+- Décors : fixes, jamais animés. Image fournie par l'utilisateur dans `public/biomes/<clé de scène>.webp|jpg|png` (détectée par `biomeImage()` dans `scenes/index.js`), sinon repli SVG dessiné une fois. Ne pas télécharger soi-même d'images protégées.
 - Un commit par lot cohérent, message en français, `dist/` reconstruit.
 
 ## Tests navigateur (scratchpad, non versionnés)

@@ -7,6 +7,7 @@ import { renderHeroCard, renderSkeletonCard } from '../../components/heroCard.js
 import { announce } from '../../components/toast.js';
 import { alignmentKey } from '../../services/i18n.js';
 import { SORTS } from '../../services/heroStats.js';
+import { UNIVERSES, universeKey, inUniverse, storedUniverse, rememberUniverse } from '../../services/universe.js';
 
 const esc = Utils.escapeHtml;
 
@@ -25,8 +26,10 @@ class HeroesList {
         this.pageSize = CONFIG.ui.pageSize;
         this.query = (params.query || '').trim();
         this.isSearch = this.query.length > 0;
+        // Univers : adresse d'abord, sinon dernier choix retenu (liste seulement, pas la recherche)
+        const fromUrl = params.universe === 'all' ? '' : universeKey(params.universe || params.publisher);
+        this.universe = params.universe || params.publisher ? fromUrl : (this.isSearch ? '' : storedUniverse());
         this.filters = {
-            publisher: params.publisher || '',
             alignment: ALIGNMENT_OPTIONS[params.alignment] ? params.alignment : '',
             gender: GENDER_OPTIONS[params.gender] ? params.gender : ''
         };
@@ -57,10 +60,14 @@ class HeroesList {
 
     computeResults() {
         let heroes = this.isSearch ? HeroProvider.searchHeroes(this.query) : [...HeroProvider.getAllHeroes()];
-        const { publisher, alignment, gender } = this.filters;
-        if (publisher) heroes = heroes.filter(h => h.publisher === publisher);
+        const { alignment, gender } = this.filters;
         if (alignment) heroes = heroes.filter(h => alignmentKey(h.biography?.alignment) === alignment);
         if (gender) heroes = heroes.filter(h => genderKey(h) === gender);
+        // Compteurs des boutons d'univers : calculés avant le filtre d'univers
+        this.universeCounts = Object.fromEntries(
+            Object.keys(UNIVERSES).map(key => [key, heroes.filter(h => inUniverse(h, key)).length]));
+        this.universeCounts[''] = heroes.length;
+        if (this.universe) heroes = heroes.filter(h => inUniverse(h, this.universe));
         if (this.sort !== 'relevance') heroes.sort(SORTS[this.sort].compare);
         return heroes;
     }
@@ -68,6 +75,7 @@ class HeroesList {
     buildUrl(overrides = {}) {
         const state = {
             q: this.isSearch ? this.query : '',
+            universe: this.universe,
             ...this.filters,
             sort: this.sort,
             page: this.page,
@@ -77,7 +85,10 @@ class HeroesList {
         const defaultSort = this.isSearch ? 'relevance' : 'name';
         const params = new URLSearchParams();
         if (state.q) params.set('q', state.q);
-        ['publisher', 'alignment', 'gender'].forEach(key => {
+        // « Tous » explicite quand un univers est retenu, sinon il serait réappliqué
+        if (state.universe) params.set('universe', state.universe);
+        else if (!this.isSearch && storedUniverse()) params.set('universe', 'all');
+        ['alignment', 'gender'].forEach(key => {
             if (state[key]) params.set(key, state[key]);
         });
         if (state.sort && state.sort !== defaultSort) params.set('sort', state.sort);
@@ -92,7 +103,7 @@ class HeroesList {
     }
 
     resetUrl() {
-        return this.buildUrl({ publisher: '', alignment: '', gender: '', page: 1, from: 1 });
+        return this.buildUrl({ alignment: '', gender: '', page: 1, from: 1 });
     }
 
     renderSelect(id, label, current, options, allLabel) {
@@ -107,19 +118,26 @@ class HeroesList {
             </div>`;
     }
 
+    renderUniverses() {
+        const options = [['', 'Tous'], ...Object.entries(UNIVERSES).map(([key, u]) => [key, u.label])];
+        return `
+            <nav class="universe-switch" aria-label="Univers">
+                ${options.map(([key, label]) => `
+                    <a href="${esc(this.buildUrl({ universe: key, page: 1, from: 1 }))}"
+                       class="universe-chip universe-${key || 'all'}" data-universe="${key}"
+                       ${this.universe === key ? 'aria-current="true"' : ''}>
+                        ${esc(label)} <span class="universe-count">${this.universeCounts[key] ?? 0}</span>
+                    </a>`).join('')}
+            </nav>`;
+    }
+
     renderFilters() {
-        const publishers = Object.fromEntries(
-            HeroProvider.getPublishers()
-                .sort((a, b) => a.localeCompare(b, 'fr'))
-                .map(pub => [pub, pub])
-        );
         const sorts = {
             ...(this.isSearch ? { relevance: 'Pertinence' } : {}),
             ...Object.fromEntries(Object.entries(SORTS).map(([key, def]) => [key, def.label]))
         };
         return `
             <form class="filters" aria-label="Filtres et tri">
-                ${this.renderSelect('filter-publisher', 'Éditeur', this.filters.publisher, publishers, 'Tous les éditeurs')}
                 ${this.renderSelect('filter-alignment', 'Alignement', this.filters.alignment, ALIGNMENT_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-gender', 'Genre', this.filters.gender, GENDER_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-sort', 'Trier par', this.sort, sorts, '')}
@@ -171,6 +189,7 @@ class HeroesList {
                 <div class="section-header">
                     <h1 data-view-title>${heading}</h1>
                 </div>
+                ${this.renderUniverses()}
                 ${this.renderFilters()}
                 <p class="heroes-count"><span class="count-total">${this.countText()}</span> <span class="count-range">${this.rangeText()}</span></p>
                 ${body}
@@ -214,6 +233,9 @@ class HeroesList {
             });
         });
         appElement.querySelector('.filters')?.addEventListener('submit', e => e.preventDefault());
+        appElement.querySelectorAll('.universe-chip').forEach(chip => {
+            chip.addEventListener('click', () => rememberUniverse(chip.dataset.universe));
+        });
 
         this.bindLoadMore();
         imageLoader.observeAll(appElement);

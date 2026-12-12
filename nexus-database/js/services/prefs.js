@@ -9,7 +9,8 @@ const DEFAULTS = {
     scanlines: 0.5,        // 0 → 1
     motion: 'auto',        // auto | full | reduced | none
     scenes: true,
-    sound: false
+    sound: false,
+    universe: ''           // '' | marvel-dc | marvel | dc (filtre de la liste)
 };
 
 const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');

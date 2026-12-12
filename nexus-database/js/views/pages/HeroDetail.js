@@ -12,15 +12,31 @@ import { linkifyHeroes, relatedHeroes } from '../../services/linker.js';
 import { mountHeroScene, unmountScene, renderDebugPicker, sceneFor, SCENE_LABELS } from '../../scenes/index.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
-import { scrambleText, countUp } from '../../components/effects.js';
+import { countUp } from '../../components/effects.js';
 import { isMotionFull } from '../../services/prefs.js';
 import { renderCompareButton, renderShareButton } from '../../components/compare.js';
 import {
     translateAlignment, translateGender, translateRace, translateColor,
-    formatHeight, formatWeight, imperialTitle, displayValue, alignmentKey
+    formatHeight, formatWeight, imperialTitle, alignmentKey, UNKNOWN
 } from '../../services/i18n.js';
 
 const esc = Utils.escapeHtml;
+
+// Valeur absente de la base : la ligne n'est pas affichée du tout
+function hasValue(value) {
+    if (value === null || value === undefined) return false;
+    const text = String(value).trim();
+    return text !== '' && text !== '-' && text !== UNKNOWN && !/^(unknown|none|null|n\/a)$/i.test(text);
+}
+
+// « A, B (frère); C » → ['A', 'B (frère)', 'C'] : virgules entre parenthèses ignorées
+function splitList(text, separator = /[;,](?![^()]*\))/) {
+    if (!hasValue(text)) return [];
+    return String(text)
+        .split(separator)
+        .map(part => part.trim())
+        .filter((part, i, all) => hasValue(part) && all.indexOf(part) === i);
+}
 
 const ALIGN_COLORS = { good: '#7ccc5a', bad: '#ff5c5c', neutral: '#e6b43c' };
 
@@ -84,15 +100,12 @@ class HeroDetail {
                 <div class="dossier-inner">
                     <div class="dossier-topbar">
                         <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
-                        <span class="dossier-id">DOSSIER ${id} <span class="dossier-sector">· Secteur ${esc(SCENE_LABELS[sceneFor(hero)])}</span></span>
+                        <span class="dossier-id">${id} <span class="dossier-sector">· ${esc(SCENE_LABELS[sceneFor(hero)])}</span></span>
                     </div>
 
-                    <div class="dossier-vista" aria-hidden="true">
-                        <span class="vista-label">Vue sur le secteur : ${esc(SCENE_LABELS[sceneFor(hero)])}</span>
-                    </div>
+                    <div class="dossier-vista" aria-hidden="true"></div>
 
                     <div class="dossier-sheet">
-                        <p class="stamp" aria-hidden="true">CLASSIFIÉ</p>
 
                         <div class="hero-detail-container">
                             <aside class="dossier-photo">
@@ -104,7 +117,6 @@ class HeroDetail {
                                          width="400" height="533"
                                          decoding="async">
                                     <span class="decrypt-overlay" aria-hidden="true"></span>
-                                    <figcaption>Photo d'identification · ${id}</figcaption>
                                 </figure>
                                 ${renderFavoriteButton(hero, { large: true })}
                                 <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}${renderShareButton(hero)}</div>
@@ -112,22 +124,21 @@ class HeroDetail {
 
                             <div class="hero-detail-content">
                                 <header class="dossier-identity">
-                                    <p class="dossier-kicker">Sujet · matricule NX-${String(hero.id).padStart(4, '0')}</p>
                                     <h1 data-view-title>${esc(hero.name)}</h1>
                                     ${hero.biography?.fullName && hero.biography.fullName !== '-' && hero.biography.fullName !== hero.name
                                         ? `<p class="hero-alias">${esc(hero.biography.fullName)}</p>` : ''}
                                     <ul class="dossier-badges">
+                                        <li class="badge badge-publisher">${esc(hero.publisher)}</li>
                                         <li class="badge badge-align">${esc(translateAlignment(hero.biography?.alignment))}</li>
                                         <li class="badge badge-threat threat-${threat.key}">Menace ${threat.label}</li>
-                                        <li class="badge badge-publisher">${esc(hero.publisher)}</li>
                                     </ul>
+                                    ${this.renderKeyFacts(hero)}
                                 </header>
 
                                 ${this.renderStatsSection(hero, threat)}
 
                                 <div class="hero-info-sections">
-                                    ${this.renderBiographySection(hero.biography || {})}
-                                    ${this.renderAppearanceSection(hero.appearance || {})}
+                                    ${this.renderBiographySection(hero)}
                                     ${this.renderWorkSection(hero.work || {})}
                                     ${this.renderConnectionsSection(hero.connections || {})}
                                 </div>
@@ -284,7 +295,6 @@ class HeroDetail {
     // Ouverture du dossier : matricule brouillé, portrait déchiffré, compteurs
     playIntro(root) {
         if (!isMotionFull()) return;
-        scrambleText(root.querySelector('.dossier-kicker'));
         const frame = root.querySelector('.photo-frame');
         const img = frame?.querySelector('img');
         if (img) {
@@ -352,73 +362,81 @@ class HeroDetail {
         });
     }
 
-    infoItem(label, value, { full = false, title = '' } = {}) {
+    // Fiche express sous le nom : espèce, taille, poids, genre, yeux, cheveux
+    renderKeyFacts(hero) {
+        const a = hero.appearance || {};
+        const facts = [
+            ['Espèce', translateRace(a.race)],
+            ['Taille', formatHeight(a.heightMetric), imperialTitle(a.height)],
+            ['Poids', formatWeight(a.weightMetric), imperialTitle(a.weight)],
+            ['Genre', translateGender(a.gender)],
+            ['Yeux', translateColor(a.eyeColor)],
+            ['Cheveux', translateColor(a.hairColor)]
+        ].filter(([, value]) => hasValue(value));
+        if (!facts.length) return '';
         return `
-            <div class="info-item ${full ? 'full-width' : ''}">
-                <span class="info-label">${esc(label)}</span>
-                <span class="info-value" ${title ? `title="${esc(title)}"` : ''}>${esc(displayValue(value))}${title ? '<span class="visually-hidden"> (' + esc(title) + ')</span>' : ''}</span>
-            </div>`;
+            <dl class="key-facts">
+                ${facts.map(([label, value, title]) => `
+                    <div class="key-fact">
+                        <dt>${esc(label)}</dt>
+                        <dd${title ? ` title="${esc(title)}"` : ''}>${esc(value)}</dd>
+                    </div>`).join('')}
+            </dl>`;
     }
 
-    // Les noms présents dans la base deviennent des liens vers leur dossier
-    linkedItem(label, text) {
-        return `
-            <div class="info-item full-width">
-                <span class="info-label">${esc(label)}</span>
-                <span class="info-value">${text && text !== '-' ? linkifyHeroes(text, { excludeId: this.hero.id }) : esc(displayValue(text))}</span>
-            </div>`;
+    infoRows(rows) {
+        return rows
+            .filter(([, value]) => hasValue(value))
+            .map(([label, value, { linked = false } = {}]) => `
+                <div class="info-row">
+                    <dt>${esc(label)}</dt>
+                    <dd>${linked ? linkifyHeroes(String(value), { excludeId: this.hero.id }) : esc(value)}</dd>
+                </div>`)
+            .join('');
     }
 
-    renderBiographySection(b) {
+    infoSection(className, title, body) {
+        if (!body.trim()) return '';
         return `
-            <div class="info-section biography-section">
-                <h2>Biographie</h2>
-                <div class="info-grid">
-                    ${this.infoItem('Nom complet', b.fullName)}
-                    ${this.infoItem('Alter ego', /^no alter egos/i.test(b.alterEgos || '') ? 'Aucun' : b.alterEgos)}
-                    ${this.infoItem('Première apparition', b.firstAppearance)}
-                    ${this.infoItem('Lieu de naissance', b.placeOfBirth)}
-                    ${this.infoItem('Éditeur', b.publisher)}
-                    ${this.infoItem('Alignement', translateAlignment(b.alignment))}
-                </div>
-            </div>`;
+            <section class="info-section ${className}">
+                <h2>${esc(title)}</h2>
+                ${body}
+            </section>`;
     }
 
-    renderAppearanceSection(a) {
+    // Liste en étiquettes ; les noms connus de la base deviennent des liens
+    chipBlock(title, items) {
+        if (!items.length) return '';
         return `
-            <div class="info-section appearance-section">
-                <h2>Apparence</h2>
-                <div class="info-grid">
-                    ${this.infoItem('Genre', translateGender(a.gender))}
-                    ${this.infoItem('Espèce', translateRace(a.race))}
-                    ${this.infoItem('Couleur des yeux', translateColor(a.eyeColor))}
-                    ${this.infoItem('Couleur des cheveux', translateColor(a.hairColor))}
-                    ${this.infoItem('Taille', formatHeight(a.heightMetric), { title: imperialTitle(a.height) })}
-                    ${this.infoItem('Poids', formatWeight(a.weightMetric), { title: imperialTitle(a.weight) })}
-                </div>
-            </div>`;
+            <h3 class="info-subtitle">${esc(title)}</h3>
+            <ul class="chip-list">${items.map(item =>
+                `<li class="chip">${linkifyHeroes(item, { excludeId: this.hero.id })}</li>`).join('')}</ul>`;
+    }
+
+    renderBiographySection(hero) {
+        const b = hero.biography || {};
+        const alterEgos = /^no alter egos/i.test(b.alterEgos || '') ? '' : b.alterEgos;
+        const rows = this.infoRows([
+            ['Nom civil', b.fullName],
+            ['Lieu de naissance', b.placeOfBirth],
+            ['Première apparition', b.firstAppearance],
+            ['Autre identité', alterEgos, { linked: true }]
+        ]);
+        return this.infoSection('biography-section', 'Identité', `
+            ${rows ? `<dl class="info-rows">${rows}</dl>` : ''}
+            ${this.chipBlock('Surnoms', (hero.aliases || []).filter(hasValue))}`);
     }
 
     renderWorkSection(w) {
-        return `
-            <div class="info-section work-section">
-                <h2>Occupation</h2>
-                <div class="info-grid">
-                    ${this.infoItem('Occupation', w.occupation, { full: true })}
-                    ${this.infoItem('Base', w.base, { full: true })}
-                </div>
-            </div>`;
+        return this.infoSection('work-section', 'Activité', `
+            ${this.chipBlock('Occupation', splitList(w.occupation))}
+            ${this.chipBlock("Base d'opérations", splitList(w.base, /;/))}`);
     }
 
     renderConnectionsSection(c) {
-        return `
-            <div class="info-section connections-section">
-                <h2>Connexions</h2>
-                <div class="info-grid">
-                    ${this.linkedItem("Groupe d'affiliation", c.groupAffiliation)}
-                    ${this.linkedItem('Proches', c.relatives)}
-                </div>
-            </div>`;
+        return this.infoSection('connections-section', 'Entourage', `
+            ${this.chipBlock('Équipes et groupes', splitList(c.groupAffiliation))}
+            ${this.chipBlock('Famille et proches', splitList(c.relatives))}`);
     }
 }
 

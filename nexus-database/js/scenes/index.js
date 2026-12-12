@@ -19,6 +19,67 @@ export function scenesEnabled() {
     return getPrefs().scenes !== false;
 }
 
+// ---------- Images de décor ----------
+// Une image par univers, déposée dans public/biomes/<clé>.webp (ou .jpg, .png).
+// Présente : elle sert de fond, fixe. Absente : décor SVG dessiné une fois, sans animation.
+const BIOME_EXTENSIONS = ['webp', 'jpg', 'png'];
+const biomeCache = new Map();
+
+function probeImage(url) {
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(img.naturalWidth > 0);
+        img.onerror = () => resolve(false);
+        img.src = url;
+    });
+}
+
+export function biomeImage(key) {
+    if (!biomeCache.has(key)) {
+        biomeCache.set(key, (async () => {
+            for (const ext of BIOME_EXTENSIONS) {
+                const url = `/biomes/${key}.${ext}`;
+                if (await probeImage(url)) return url;
+            }
+            return null;
+        })());
+    }
+    return biomeCache.get(key);
+}
+
+function imageScene(url, key, light) {
+    const root = document.createElement('div');
+    root.className = `scene scene-image scene-${key}${light ? ' scene-light' : ''}`;
+    root.setAttribute('aria-hidden', 'true');
+    root.dataset.scene = key;
+    const img = document.createElement('img');
+    img.className = 'scene-photo';
+    img.src = url;
+    img.alt = '';
+    img.decoding = 'async';
+    const veil = document.createElement('div');
+    veil.className = 'scene-veil';
+    root.append(img, veil);
+    return root;
+}
+
+// Monte le décor d'un univers : image si elle existe, sinon décor SVG fixe
+async function mountKey(key, container, options, token) {
+    const url = await biomeImage(key);
+    if (token !== mountToken || !container.isConnected) return null;
+    if (url) {
+        if (registryPromise) (await registryPromise).unmountActive();
+        if (token !== mountToken || !container.isConnected) return null;
+        container.replaceChildren();
+        container.appendChild(imageScene(url, key, options.light));
+        return { image: url };
+    }
+    container.replaceChildren();
+    const registry = await loadScenes();
+    if (token !== mountToken || !container.isConnected) return null;
+    return registry.mountScene(key, container, options);
+}
+
 export function debugScene() {
     const fromSearch = new URLSearchParams(location.search).get('scene');
     const hashQuery = location.hash.split('?')[1] || '';
@@ -37,9 +98,7 @@ export async function mountHeroScene(hero, container, { light = false, key = nul
     if (!container || !scenesEnabled()) return null;
     const token = ++mountToken;
     const sceneKey = key || (light ? sceneFor(hero) : (debugScene() || sceneFor(hero)));
-    const registry = await loadScenes();
-    if (token !== mountToken || !container.isConnected) return null;
-    return registry.mountScene(sceneKey, container, { light, seed: hero.id });
+    return mountKey(sceneKey, container, { light, seed: hero.id }, token);
 }
 
 // Écran partagé : décors des deux héros, en version légère
@@ -48,13 +107,20 @@ export async function mountVersusScenes(pairs) {
     lastVersus = pairs;
     if (!scenesEnabled() || pairs.some(({ container }) => !container)) return null;
     const token = ++mountToken;
-    const registry = await loadScenes();
+    const keys = pairs.map(({ hero }) => sceneFor(hero));
+    const urls = await Promise.all(keys.map(biomeImage));
     if (token !== mountToken || pairs.some(({ container }) => !container.isConnected)) return null;
-    return registry.mountScenes(pairs.map(({ hero, container }) => ({
-        key: sceneFor(hero),
-        container,
-        options: { seed: hero.id }
-    })));
+    // Décors SVG pour les univers sans image, images pour les autres
+    const svgEntries = [];
+    pairs.forEach(({ hero, container }, i) => {
+        container.replaceChildren();
+        if (urls[i]) container.appendChild(imageScene(urls[i], keys[i], true));
+        else svgEntries.push({ key: keys[i], container, options: { seed: hero.id } });
+    });
+    if (!svgEntries.length) return null;
+    const registry = await loadScenes();
+    if (token !== mountToken || svgEntries.some(({ container }) => !container.isConnected)) return null;
+    return registry.mountScenes(svgEntries);
 }
 
 export async function unmountScene() {
@@ -93,7 +159,8 @@ export function renderDebugPicker(hero, host) {
             ${Object.entries(SCENE_LABELS).map(([k, label]) => `<option value="${k}" ${k === current ? 'selected' : ''}>${label}</option>`).join('')}
         </select>
         <span>attribuée : ${SCENE_LABELS[sceneFor(hero)]}</span>`;
-    wrap.querySelector('select').addEventListener('change', (e) => {
+    wrap.querySelector('select').addEventListener('change', async (e) => {
+        await unmountScene();
         mountHeroScene(hero, host, { key: e.target.value });
     });
     document.body.appendChild(wrap);

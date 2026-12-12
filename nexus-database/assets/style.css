@@ -2083,7 +2083,7 @@ html[data-motion="reduced"] .skeleton-line {
     }
 }
 
-/* ── FICHE : DOSSIER CLASSIFIÉ ── */
+/* ── FICHE : DOSSIER ── */
 .dossier {
     position: relative;
     overflow: hidden;
@@ -4136,4 +4136,284 @@ html[data-network="offline"] .hud-link {
 html[data-network="offline"] .hud-dot {
     background: #ff6b6b;
     box-shadow: 0 0 8px #ff6b6b;
+}
+
+/* ══════════════════ PHASE 9 : ACCUEIL ÉPURÉ, UNIVERS, IMAGES DE DÉCOR ══════════════════ */
+
+/* ── Accueil ── */
+.home-simple {
+    display: grid;
+    gap: clamp(1.4rem, 3vw, 2.4rem);
+    padding-block: clamp(1rem, 4vw, 3rem);
+}
+
+.home-intro {
+    text-align: center;
+}
+
+.home-title {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(3rem, 9vw, 6rem);
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: var(--text-main);
+}
+
+.home-tagline {
+    margin-top: 0.6rem;
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.universe-tiles {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.universe-tile {
+    --tile-fallback: linear-gradient(160deg, #1b2430 0%, #070b10 100%);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.2rem;
+    min-height: clamp(180px, 30vw, 320px);
+    padding: 1.2rem;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--tile-fallback);
+    color: var(--text-main);
+    text-decoration: none;
+    isolation: isolate;
+}
+
+.universe-tile.tile-marvel { --tile-fallback: linear-gradient(160deg, #5a1212 0%, #1a0606 100%); }
+.universe-tile.tile-dc { --tile-fallback: linear-gradient(160deg, #10284e 0%, #050b18 100%); }
+
+/* Image de l'univers (public/biomes/) quand elle existe */
+.universe-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--tile-image, none) center / cover no-repeat;
+    transition: transform 0.4s ease;
+}
+
+.universe-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(4, 9, 14, 0) 35%, rgba(4, 9, 14, 0.9) 100%);
+}
+
+.tile-name {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+}
+
+.tile-count {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.universe-tile:hover,
+.universe-tile:focus-visible {
+    border-color: var(--accent);
+}
+
+html[data-motion="full"] .universe-tile:hover::before {
+    transform: scale(1.04);
+}
+
+.home-recent h2 {
+    margin-bottom: 0.8rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.recent-strip {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 0.8rem;
+}
+
+.recent-tile {
+    display: grid;
+    gap: 0.35rem;
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.82rem;
+}
+
+.recent-tile img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+
+.recent-tile:hover img,
+.recent-tile:focus-visible img {
+    border-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+    .universe-tiles {
+        grid-template-columns: 1fr;
+    }
+
+    .universe-tile {
+        min-height: 130px;
+    }
+}
+
+/* ── Liste : choix d'univers ── */
+.universe-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.universe-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+
+.universe-chip:hover {
+    border-color: var(--accent);
+}
+
+.universe-chip[aria-current="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-base);
+    font-weight: 700;
+}
+
+.universe-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    opacity: 0.75;
+}
+
+/* ── Fiche : informations lisibles ── */
+.key-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 0.5rem 1rem;
+    margin-top: 0.9rem;
+}
+
+.key-fact dt,
+.info-row dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.key-fact dd {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.info-rows {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.info-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) 1fr;
+    gap: 1rem;
+    align-items: baseline;
+}
+
+.info-row dd {
+    color: var(--text-main);
+}
+
+.info-subtitle {
+    margin: 0.9rem 0 0.45rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.info-section h2 + .info-subtitle {
+    margin-top: 0;
+}
+
+.chip-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chip {
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 0.85rem;
+    color: var(--text-main);
+}
+
+@media (max-width: 560px) {
+    .info-row {
+        grid-template-columns: 1fr;
+        gap: 0.1rem;
+    }
+}
+
+/* ── Images de décor (public/biomes/) ── */
+.scene-photo {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 62vh;
+    min-height: 340px;
+    object-fit: cover;
+    object-position: center 30%;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+
+.scene-light .scene-photo {
+    height: 100%;
+    min-height: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.scene-image .scene-veil {
+    position: absolute;
+    inset: 0;
+}
+
+.dossier-vista {
+    border-bottom: 0;
 }

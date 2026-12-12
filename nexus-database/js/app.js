@@ -5,7 +5,7 @@ import Router from './router.js';
 import { runLoader } from './loader.js';
 import { syncFavoriteButtons } from './components/heroCard.js';
 import SearchBox from './components/searchBox.js';
-import { mountHeroScene, unmountScene, refreshScene } from './scenes/index.js';
+import { refreshScene } from './scenes/index.js';
 import { apply as applyPrefs, getPrefs, motionLevel, onPrefsChange } from './services/prefs.js';
 import { play } from './services/sound.js';
 import { mountHud } from './components/hud.js';
@@ -160,43 +160,6 @@ function setupFavoriteDelegation() {
     });
 }
 
-// Survol d'une carte (bureau, animation complète) : décor d'univers en version légère
-function setupCardScenes() {
-    let current = null;
-    let host = null;
-    let timer = 0;
-
-    const leave = () => {
-        clearTimeout(timer);
-        if (host) {
-            unmountScene();
-            host.remove();
-            host = null;
-        }
-        current = null;
-    };
-
-    document.addEventListener('pointerover', (e) => {
-        // Souris uniquement : pas de décor au toucher ni au stylet
-        if (e.pointerType && e.pointerType !== 'mouse') return;
-        const card = e.target.closest?.('.hero-card:not(.skeleton-card)');
-        if (card === current) return;
-        leave();
-        if (!card || document.documentElement.dataset.motion !== 'full' || document.querySelector('.dossier, .versus')) return;
-        const hero = HeroProvider.getHeroById(card.dataset.heroId);
-        if (!hero) return;
-        current = card;
-        timer = setTimeout(() => {
-            host = document.createElement('div');
-            host.className = 'card-scene';
-            host.setAttribute('aria-hidden', 'true');
-            card.querySelector('.hero-card-body')?.prepend(host);
-            mountHeroScene(hero, host, { light: true });
-        }, 140);
-    });
-    window.addEventListener('hashchange', leave);
-}
-
 // Carte qui s'incline sous la souris (animation complète uniquement)
 function setupCardTilt() {
     let card = null;
@@ -294,7 +257,6 @@ async function start() {
 
     setupSearch();
     setupFavoriteDelegation();
-    setupCardScenes();
     setupCardTilt();
     setupPrefsReactions();
     setupOperatorConsole(document.getElementById('console-toggle'));

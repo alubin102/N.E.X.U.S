@@ -57,7 +57,8 @@ class SceneController {
         this.container = container;
         this.light = Boolean(options.light);
         this.motion = motionLevel();
-        this.animated = this.motion === 'full';
+        // Décors toujours fixes : une seule image dessinée, aucune boucle
+        this.animated = false;
         this.running = false;
         this.visible = true;
         this.raf = 0;

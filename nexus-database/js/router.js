@@ -1,7 +1,7 @@
 import Utils from './services/Utils.js';
 
 const LAST_LIST_KEY = 'nexus_last_list';
-const DEFAULT_TITLE = 'N.E.X.U.S. · Base de données classifiée';
+const DEFAULT_TITLE = 'N.E.X.U.S. · Base de données des super-héros';
 
 let activeRouter = null;
 

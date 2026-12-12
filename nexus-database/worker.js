@@ -91,12 +91,12 @@ async function handleDossier(request, env, rawId) {
     }
   }
 
-  const title = hero ? `${hero.n} · Dossier N.E.X.U.S. #${String(id).padStart(4, '0')}` : 'N.E.X.U.S. · Base de données classifiée';
+  const title = hero ? `${hero.n} · Dossier N.E.X.U.S. #${String(id).padStart(4, '0')}` : 'N.E.X.U.S. · Base de données des super-héros';
   const power = hero ? hero.s.reduce((sum, v) => sum + v, 0) : 0;
   const description = hero
     ? [hero.f && hero.f !== '-' && hero.f !== hero.n ? hero.f : '', hero.p, ALIGN_FR[hero.a] || '', power ? `puissance ${power}/600` : '']
         .filter(Boolean).join(' · ')
-    : 'Répertoire classifié de 731 super-héros et vilains.';
+    : 'Répertoire de 731 super-héros et vilains.';
   const image = hero && hero.i ? new URL(`/api/image?url=${encodeURIComponent(hero.i)}`, url).toString() : new URL('/icons/icon-512.png', url).toString();
 
   const html = `<!DOCTYPE html>
