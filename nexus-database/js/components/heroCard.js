@@ -6,6 +6,7 @@ import { NO_PHOTO } from './noPhoto.js';
 import { alignmentKey, translateAlignment } from '../services/i18n.js';
 import { totalPower } from '../services/heroStats.js';
 import { renderCompareButton } from './compare.js';
+import { themeClass } from '../data/publishers.mjs';
 
 const esc = Utils.escapeHtml;
 
@@ -76,7 +77,7 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
     const align = alignmentKey(hero.biography?.alignment);
 
     return `
-        <article class="hero-card align-${align}" data-hero-id="${hero.id}">
+        <article class="hero-card align-${align} ${themeClass(hero.publisher)}" data-hero-id="${hero.id}">
             <div class="hero-card-image">
                 <img src="${esc(src)}"
                      alt="${esc(hero.name)}"
