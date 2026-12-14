@@ -10,6 +10,7 @@ import { announce } from '../../components/toast.js';
 import { countUp } from '../../components/effects.js';
 import { startCompare } from '../../components/compare.js';
 import { matricule } from './HeroDetail.js';
+import { themeClass } from '../../data/publishers.mjs';
 
 const esc = Utils.escapeHtml;
 // Couleurs des deux camps : cyan / orange, distinguables aussi en daltonisme
@@ -28,7 +29,7 @@ function fighter(hero, side) {
     const threat = threatLevel(hero);
     const align = alignmentKey(hero.biography?.alignment);
     return `
-        <div class="versus-half versus-${side} align-${align}" style="--side-color:${SIDE_COLORS[side]}">
+        <div class="versus-half versus-${side} align-${align} ${themeClass(hero.publisher)}" style="--side-color:${SIDE_COLORS[side]}">
             <div class="versus-scene" aria-hidden="true"></div>
             <div class="versus-fighter">
                 <p class="versus-tag">${side === 'a' ? 'Camp A' : 'Camp B'} · ${matricule(hero.id)}</p>

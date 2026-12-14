@@ -4825,3 +4825,58 @@ html[data-motion="full"] .universe-tile:hover::before {
 .theme-dc h1, .theme-dc h2, .theme-dc h3, .tile-dc .tile-count {
     -webkit-text-stroke: 0.4px currentColor;
 }
+
+/* ── Versus : chaque moitié aux couleurs de son univers (les couleurs de camp restent sur les repères) ── */
+.versus-half.theme-marvel::after {
+    background:
+        radial-gradient(rgba(var(--accent-rgb), 0.4) 1.5px, transparent 2px) 0 0 / 11px 11px,
+        linear-gradient(180deg, rgba(60, 4, 8, 0.3), rgba(30, 3, 6, 0.92));
+}
+
+.versus-half.theme-dc::after {
+    background:
+        conic-gradient(from 150deg at 50% -12%, transparent 0deg, rgba(190, 215, 255, 0.24) 16deg, transparent 34deg),
+        linear-gradient(180deg, rgba(3, 10, 30, 0.3), rgba(2, 4, 10, 0.93));
+}
+
+.versus-half.theme-marvel .versus-fighter img {
+    border: 4px solid #fff;
+    outline: 3px solid var(--ink);
+    box-shadow: 9px 9px 0 var(--accent-strong);
+    rotate: -1.5deg;
+}
+
+.versus-half.theme-dc .versus-fighter img {
+    border: 1px solid var(--gold);
+    outline: 1px solid var(--steel);
+    outline-offset: 5px;
+    box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.45);
+}
+
+.versus-half.theme-marvel .versus-name {
+    max-width: 100%;
+    padding: 0.15rem 0.7rem 0;
+    border: 2px solid var(--ink);
+    border-bottom-width: 5px;
+    background: var(--accent-strong);
+    color: #fff;
+    font-family: var(--font-title);
+    overflow-wrap: anywhere;
+    text-shadow: 2px 2px 0 var(--ink);
+    rotate: -1deg;
+}
+
+.versus-half.theme-marvel .versus-name a:hover {
+    color: var(--caption);
+}
+
+.versus-half.theme-dc .versus-name {
+    max-width: 100%;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--gold);
+    font-family: var(--font-title);
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    overflow-wrap: anywhere;
+}
