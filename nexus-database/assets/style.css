@@ -5040,3 +5040,8 @@ html[data-motion="full"] .versus-stage.is-clash::after {
 @keyframes clash-flash {
     20% { opacity: 0.35; }
 }
+
+/* L'inclinaison qui suit la souris reste immédiate sur les cartes thémées */
+html[data-motion="full"] .hero-card.is-tilting:is(.theme-marvel, .theme-dc) {
+    transition: transform 0.08s linear, border-color 0.25s, box-shadow 0.25s, rotate 0.25s;
+}

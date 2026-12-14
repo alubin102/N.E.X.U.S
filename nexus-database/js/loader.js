@@ -296,6 +296,8 @@ const CSS = `
     top: 0;
     bottom: 0;
     width: 50.5%;
+    /* un clic « pour passer » ne doit pas atteindre la page cachée derrière */
+    pointer-events: auto;
     background:
         repeating-linear-gradient(180deg, transparent 0 58px, rgba(var(--accent-rgb),0.12) 58px 60px),
         #04090e;
