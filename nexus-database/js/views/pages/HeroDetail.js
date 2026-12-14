@@ -300,10 +300,14 @@ class HeroDetail {
     // Ouverture du dossier : matricule brouillé, portrait déchiffré, compteurs
     playIntro(root) {
         if (!isMotionFull()) return;
+        // Marvel : nom posé en tampon ; DC : le portrait sort de l'ombre au lieu d'être déchiffré
+        const theme = themeKey(this.hero.publisher);
+        if (theme === 'marvel') root.querySelector('.dossier-identity h1')?.classList.add('is-stamped');
+        const reveal = theme === 'dc' ? 'is-emerging' : 'is-decrypting';
         const frame = root.querySelector('.photo-frame');
         const img = frame?.querySelector('img');
         if (img) {
-            const decrypt = () => frame.classList.add('is-decrypting');
+            const decrypt = () => frame.classList.add(reveal);
             if (img.complete && img.naturalWidth) {
                 decrypt();
             } else {

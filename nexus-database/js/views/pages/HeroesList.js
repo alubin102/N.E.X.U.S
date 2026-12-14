@@ -8,6 +8,7 @@ import { announce } from '../../components/toast.js';
 import { alignmentKey } from '../../services/i18n.js';
 import { SORTS } from '../../services/heroStats.js';
 import { UNIVERSES, universeKey, inUniverse, storedUniverse, rememberUniverse } from '../../services/universe.js';
+import { playUniverseIntro } from '../../components/universeIntro.js';
 
 const esc = Utils.escapeHtml;
 
@@ -257,7 +258,10 @@ class HeroesList {
         });
         appElement.querySelector('.filters')?.addEventListener('submit', e => e.preventDefault());
         appElement.querySelectorAll('.universe-chip').forEach(chip => {
-            chip.addEventListener('click', () => rememberUniverse(chip.dataset.universe));
+            chip.addEventListener('click', (e) => {
+                rememberUniverse(chip.dataset.universe);
+                if (!chip.hasAttribute('aria-current')) playUniverseIntro(chip.dataset.universe, e);
+            });
         });
 
         this.bindLoadMore();

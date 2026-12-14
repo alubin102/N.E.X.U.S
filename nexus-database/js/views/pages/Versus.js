@@ -8,6 +8,7 @@ import { duel, analysis } from '../../services/versus.js';
 import { mountVersusScenes, unmountScene, SCENE_LABELS, sceneFor } from '../../scenes/index.js';
 import { announce } from '../../components/toast.js';
 import { countUp } from '../../components/effects.js';
+import { isMotionFull } from '../../services/prefs.js';
 import { startCompare } from '../../components/compare.js';
 import { matricule } from './HeroDetail.js';
 import { themeClass } from '../../data/publishers.mjs';
@@ -204,6 +205,7 @@ class Versus {
 
         if (!this.a || !this.b) return;
 
+        if (isMotionFull()) root.querySelector('.versus-stage').classList.add('is-clash');
         root.querySelectorAll('.verdict-numbers [data-count]').forEach(el => countUp(el, { duration: 900, delay: 300 }));
         announce(`Probabilité de victoire : ${this.a.name} ${this.result.probA} %, ${this.b.name} ${this.result.probB} %.`);
 

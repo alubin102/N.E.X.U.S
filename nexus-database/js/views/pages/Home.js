@@ -5,6 +5,7 @@ import { heroImageSrc } from '../../components/heroCard.js';
 import { dailyHero, dailyDuel } from '../../services/daily.js';
 import { STAT_KEYS, STAT_LABELS } from '../../services/heroStats.js';
 import { inUniverse, rememberUniverse } from '../../services/universe.js';
+import { playUniverseIntro } from '../../components/universeIntro.js';
 
 const esc = Utils.escapeHtml;
 
@@ -113,7 +114,10 @@ class Home {
 
     afterRender() {
         document.querySelectorAll('.home-simple [data-universe]').forEach(link => {
-            link.addEventListener('click', () => rememberUniverse(link.dataset.universe));
+            link.addEventListener('click', (e) => {
+                rememberUniverse(link.dataset.universe);
+                playUniverseIntro(link.dataset.universe, e);
+            });
         });
     }
 }
