@@ -19,6 +19,7 @@ import {
     translateAlignment, translateGender, translateRace, translateColor,
     formatHeight, formatWeight, imperialTitle, alignmentKey, UNKNOWN
 } from '../../services/i18n.js';
+import { themeClass, themeKey } from '../../data/publishers.mjs';
 
 const esc = Utils.escapeHtml;
 
@@ -94,8 +95,12 @@ class HeroDetail {
         const threat = threatLevel(hero);
         const id = matricule(hero.id);
 
+        // Marvel et DC : couleurs d'éditeur fixes (CSS) ; sinon couleur d'alignement puis du portrait
+        const theme = themeClass(hero.publisher);
+        const accent = theme ? '' : ` style="--hero-accent:${ALIGN_COLORS[align]}"`;
+
         return `
-            <section class="hero-detail dossier align-${align}" style="--hero-accent:${ALIGN_COLORS[align]}" data-hero-id="${hero.id}">
+            <section class="hero-detail dossier align-${align} ${theme}"${accent} data-hero-id="${hero.id}">
                 <div class="scene-host" aria-hidden="true"></div>
                 <div class="dossier-inner">
                     <div class="dossier-topbar">
@@ -278,7 +283,7 @@ class HeroDetail {
         imageLoader.observeAll(appElement);
         this.attachRatingForm(appElement);
         recordVisit(this.hero.id);
-        this.applyAccent(appElement);
+        if (!themeKey(this.hero.publisher)) this.applyAccent(appElement);
 
         this.playIntro(appElement);
 

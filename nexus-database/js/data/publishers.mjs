@@ -90,3 +90,15 @@ export function normalizeApiHeroPublisher(apiHero) {
         placeOfBirth: apiHero?.biography?.['place-of-birth']
     });
 }
+
+// Habillage propre à un éditeur (fiche, cartes, Versus) ; les autres gardent le style N.E.X.U.S.
+export function themeKey(publisher) {
+    if (publisher === 'Marvel Comics') return 'marvel';
+    if (publisher === 'DC Comics') return 'dc';
+    return '';
+}
+
+export function themeClass(publisher) {
+    const key = themeKey(publisher);
+    return key ? `theme-${key}` : '';
+}

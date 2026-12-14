@@ -4510,3 +4510,151 @@ html[data-motion="full"] .universe-tile:hover::before {
 .dossier-vista {
     border-bottom: 0;
 }
+
+/* ══════════════════ PHASE 10 : IDENTITÉS ══════════════════ */
+
+/* Couleurs fixes d'un univers : ni phosphore ni portrait (accents posés en phase 9) */
+.theme-marvel,
+.theme-dc {
+    --glow: 0 0 14px rgba(var(--accent-rgb), 0.25);
+    --line: rgba(var(--line-rgb), 0.2);
+    --line-strong: rgba(var(--line-rgb), 0.5);
+    --hero-accent: var(--accent);
+}
+
+.theme-marvel {
+    --text-main: #fbf6ee;
+    --text-muted: #cbbfb4;
+    --line-rgb: 255, 214, 190;
+    --ink: #000;
+    --caption: #ffd93d;
+    --font-title: 'Bangers', 'Bebas Neue', Impact, sans-serif;
+}
+
+.theme-dc {
+    --text-main: #eef2f8;
+    --text-muted: #a9b6c9;
+    --line-rgb: 170, 190, 220;
+    --gold: #d9b45a;
+    --steel: #8fa6c4;
+    --font-title: 'Poiret One', 'Bebas Neue', sans-serif;
+}
+
+/* ── Fiche : Marvel, « planche qui claque » ── */
+.dossier.theme-marvel .scene-host::after,
+.dossier.theme-dc .scene-host::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.dossier.theme-marvel .scene-host::after {
+    background: radial-gradient(rgba(var(--accent-rgb), 0.3) 1.5px, transparent 2px) 0 0 / 11px 11px;
+}
+
+.dossier.theme-marvel .photo-frame {
+    padding: 6px;
+    border: 3px solid var(--ink);
+    background: #fff;
+    box-shadow: 8px 8px 0 var(--accent-strong);
+    rotate: -1deg;
+}
+
+.dossier.theme-marvel .photo-frame::before,
+.dossier.theme-marvel .photo-frame::after {
+    display: none;
+}
+
+.dossier.theme-marvel :is(.dossier-identity, .hero-stats, .info-section, .related, .rating-section) {
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 7px 7px 0 rgba(0, 0, 0, 0.75);
+    background-color: rgba(20, 9, 11, 0.94);
+}
+
+.dossier.theme-marvel :is(.dossier-identity h1, .hero-stats h2, .info-section h2, .related h2, .rating-section h2) {
+    display: inline-block;
+    max-width: 100%;
+    justify-self: start;
+    padding: 0.15rem 0.8rem 0.05rem;
+    border: 2px solid var(--ink);
+    border-bottom-width: 5px;
+    background: var(--accent-strong);
+    color: #fff;
+    font-family: var(--font-title);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    overflow-wrap: anywhere;
+    text-shadow: 2px 2px 0 var(--ink);
+    rotate: -1deg;
+}
+
+.dossier.theme-marvel :is(.hero-stats h2, .info-section h2, .related h2, .rating-section h2) {
+    font-size: 1.5rem;
+}
+
+/* Biographie en cartouches de narration */
+.dossier.theme-marvel .biography-section .info-row {
+    padding: 0.5rem 0.7rem;
+    border: 2px solid var(--ink);
+    background: var(--caption);
+    color: #17120a;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+}
+
+.dossier.theme-marvel .biography-section .info-row :is(dt, dd, a) {
+    color: #17120a;
+}
+
+/* ── Fiche : DC, « nuit art déco » ── */
+.dossier.theme-dc .scene-host::after {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E"),
+        conic-gradient(from 148deg at 78% -8%, transparent 0deg, rgba(190, 215, 255, 0.22) 14deg, rgba(190, 215, 255, 0.04) 30deg, transparent 34deg),
+        linear-gradient(180deg, rgba(2, 4, 10, 0.25), rgba(2, 4, 10, 0.7));
+}
+
+.dossier.theme-dc .photo-frame {
+    padding: 10px;
+    border: 1px solid var(--gold);
+    background: #04070d;
+    box-shadow: 0 0 0 4px #04070d, 0 0 0 5px var(--steel);
+}
+
+.dossier.theme-dc .photo-frame::before,
+.dossier.theme-dc .photo-frame::after {
+    border-color: var(--gold);
+}
+
+.dossier.theme-dc :is(.dossier-identity, .hero-stats, .info-section, .related, .rating-section) {
+    border: 3px double var(--gold);
+    border-radius: 0;
+    background-color: rgba(3, 6, 13, 0.95);
+}
+
+/* Coins taillés (sans rogner la fiche d'identité, qui porte le tampon) */
+.dossier.theme-dc :is(.hero-stats, .info-section, .related, .rating-section) {
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+
+.dossier.theme-dc :is(.dossier-identity h1, .hero-stats h2, .info-section h2, .related h2, .rating-section h2) {
+    font-family: var(--font-title);
+    font-weight: 400;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.22em;
+    overflow-wrap: anywhere;
+    color: var(--text-main);
+    border-bottom: 1px solid var(--gold);
+    padding-bottom: 0.5rem;
+}
+
+.dossier.theme-dc .dossier-identity h1 {
+    font-size: clamp(1.9rem, 4.4vw, 3.4rem);
+    letter-spacing: 0.16em;
+    text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.6);
+}
+
+.dossier.theme-dc :is(.hero-stats h2, .info-section h2, .related h2, .rating-section h2) {
+    font-size: 1.45rem;
+}
