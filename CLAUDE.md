@@ -18,7 +18,7 @@ SPA en JS natif (ES modules, webpack 5, aucun framework), servie par un Cloudfla
 - `views/pages/` : Home (épuré : 3 tuiles d'univers + récents), HeroesList (liste + recherche), HeroDetail (dossier), Favorites, Versus, Error404.
 - `services/` : universe (filtre Marvel/DC retenu dans prefs), HeroProvider (données, favoris, avis, export/import), heroStats (puissance, menace, tris), i18n (traductions, unités), prefs (console, `html[data-motion|phosphor|scenes]`), linker, accentColor, history, sound (WebAudio), versus (pronostic).
 - `components/` : heroCard, searchBox (combobox + mode `pick()` pour le Versus), radar (SVG), operatorConsole (`addConsoleSection`), effects (scramble, countUp), hud, redAlert (Konami), toast (`toast`, `announce`).
-- `scenes/` : `assign.js` (règles mots-clés + `SCENE_OVERRIDES` par id), `engine.js` (une seule scène ou un seul groupe actif), `defs/*.js` (une scène par fichier), `registry.js` (chunk chargé à la demande), `index.js` (API côté app).
+- `scenes/` : `assign.js` (règles mots-clés + `SCENE_OVERRIDES` par id), `index.js` (monte l'image fixe du lieu).
 - `nexus-database/worker.js` : `/api/hero/:id` (secret `SUPERHERO_API_KEY`), `/api/image` (proxy superherodb), `/dossier/:id` (Open Graph via `og-index.json`).
 - `scripts/postbuild.mjs` : CSS versionnée, `index.html`, `_headers`, `sw.js` (modèle `scripts/sw-template.js`), `og-index.json`, copie de `public/`.
 
@@ -26,7 +26,7 @@ SPA en JS natif (ES modules, webpack 5, aucun framework), servie par un Cloudfla
 - Échapper toute donnée injectée : `Utils.escapeHtml`.
 - Animations : vérifier `isMotionFull()` en JS, `html[data-motion="full"]` en CSS ; tout doit rester utilisable en `reduced`/`none`.
 - Couleurs d'accent : `var(--accent)` et `rgba(var(--accent-rgb), a)`, jamais `#7ccc5a` en dur (thèmes phosphore).
-- Décors : fixes, jamais animés. Image fournie par l'utilisateur dans `public/biomes/<clé de scène>.webp|jpg|png` (détectée par `biomeImage()` dans `scenes/index.js`), sinon repli SVG dessiné une fois. Ne pas télécharger soi-même d'images protégées.
+- Décors : une image comics fixe par lieu dans `public/biomes/<clé>.webp`, jamais animée. Images de maquette aux droits non vérifiés (liste dans `public/biomes/SOURCES.txt`), à remplacer avant toute mise en ligne publique.
 - Un commit par lot cohérent, message en français, `dist/` reconstruit.
 
 ## Tests navigateur (scratchpad, non versionnés)

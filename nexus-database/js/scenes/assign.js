@@ -10,28 +10,46 @@ export const SCENE_LABELS = {
     oa: 'Oa',
     metropolis: 'Metropolis',
     krypton: 'Krypton',
+    bludhaven: 'Blüdhaven',
+    starcity: 'Star City',
+    centralcity: 'Central City',
+    gorillacity: 'Gorilla City',
     speedforce: 'Speed Force',
     themyscira: 'Themyscira',
     atlantis: 'Atlantis',
     asgard: 'Asgard',
     wakanda: 'Wakanda',
     newyork: 'New York nocturne',
+    hellskitchen: "Hell's Kitchen",
+    genosha: 'Genosha',
+    latveria: 'Latvérie',
+    savageland: 'Terre Sauvage',
+    knowhere: 'Knowhere',
     gamma: 'Laboratoire gamma',
     mystic: 'Dimension mystique',
     cosmos: 'Cosmos',
     mutant: 'Institut mutant',
     hell: 'Enfer',
     apokolips: 'Apokolips',
-    tactical: 'Grille tactique',
-    alert: 'Alerte rouge',
-    haze: 'Brume ambre'
+    tactical: 'Hall de Justice',
+    alert: 'Asile d’Arkham',
+    haze: 'Tour de Guet'
 };
 
 const FIELD_WEIGHTS = { name: 5, race: 4, base: 3, place: 3, group: 2, publisher: 1 };
 
 // fields : champs où chercher le motif (par défaut tous sauf race)
 const RULES = [
-    { scene: 'speedforce', pattern: /\b(flash|kid flash|zoom|reverse[- ]flash|impulse|savitar|jesse quick|speed demon|black flash|godspeed|flash family|speed force|rogues|captain cold|heat wave|trickster|mirror master|weather wizard|captain boomerang|gorilla grodd)\b/ },
+    { scene: 'gorillacity', pattern: /\b(gorilla grodd|gorilla city)\b/ },
+    { scene: 'bludhaven', pattern: /\b(bludhaven|nightwing)\b/ },
+    { scene: 'starcity', pattern: /\b(star city|green arrow|black canary|speedy|arsenal|red arrow|queen industries|merlyn)\b/ },
+    { scene: 'centralcity', pattern: /\b(central city|keystone city|captain cold|heat wave|trickster|mirror master|weather wizard|captain boomerang|rogues)\b/ },
+    { scene: 'hellskitchen', pattern: /\b(hell's kitchen|daredevil|elektra|bullseye|kingpin|punisher)\b/ },
+    { scene: 'genosha', pattern: /\b(genosha|magneto|acolytes)\b/ },
+    { scene: 'latveria', pattern: /\b(latveria|doctor doom|dr\.? doom|doombot)\b/ },
+    { scene: 'savageland', pattern: /\b(savage land|ka-zar|shanna|sauron)\b/ },
+    { scene: 'knowhere', pattern: /\b(knowhere|guardians of the galaxy|star-lord|rocket raccoon|groot|gamora|drax)\b/ },
+    { scene: 'speedforce', pattern: /\b(flash|kid flash|zoom|reverse[- ]flash|impulse|savitar|jesse quick|speed demon|black flash|godspeed|flash family|speed force)\b/ },
     { scene: 'oa', pattern: /\b(green lantern|lantern corps|sinestro|abin sur|kilowog|guy gardner|hal jordan|john stewart|kyle rayner|star sapphire|atrocitus|larfleeze|parallax|saint walker|oa|guardians of the universe|korugar)\b/ },
     { scene: 'oa', pattern: /\b(korugaran|ungaran)\b/, fields: ['race'] },
     { scene: 'apokolips', pattern: /\b(apokolips|darkseid|steppenwolf|granny goodness|parademons?|desaad|kalibak|female furies|big barda|mister miracle|new genesis)\b/ },
@@ -39,7 +57,7 @@ const RULES = [
     { scene: 'krypton', pattern: /\b(zod|doomsday|faora|krypton|kandor|phantom zone|eradicator|cyborg superman)\b/ },
     { scene: 'metropolis', pattern: /\b(metropolis|daily planet|superman|supergirl|superboy|lex luthor|lexcorp|lois lane|jimmy olsen|metallo|bizarro|parasite|toyman|smallville|super family)\b/ },
     { scene: 'metropolis', pattern: /\bkryptonian\b/, fields: ['race'] },
-    { scene: 'gotham', pattern: /\b(gotham|batman|bat-?family|batman family|batman incorporated|arkham|birds of prey|wayne enterprises|league of assassins|court of owls|joker|harley quinn|bane|scarecrow|riddler|penguin|two-face|poison ivy|catwoman|nightwing|robin|red robin|red hood|batgirl|batwoman|oracle|huntress|alfred|ra's al ghul|talia|killer croc|mr\.? freeze|hush|blackgate|zsasz)\b/ },
+    { scene: 'gotham', pattern: /\b(gotham|batman|bat-?family|batman family|batman incorporated|arkham|birds of prey|wayne enterprises|league of assassins|court of owls|joker|harley quinn|bane|scarecrow|riddler|penguin|two-face|poison ivy|catwoman|robin|red robin|red hood|batgirl|batwoman|oracle|huntress|alfred|ra's al ghul|talia|killer croc|mr\.? freeze|hush|blackgate|zsasz)\b/ },
     { scene: 'themyscira', pattern: /\b(themyscira|paradise island|amazons?|wonder woman|wonder girl|cheetah|hippolyta|donna troy|artemis)\b/ },
     { scene: 'themyscira', pattern: /\bamazon\b/, fields: ['race'] },
     { scene: 'atlantis', pattern: /\b(atlantis|atlantean|aquaman|aqualad|aquagirl|black manta|namor|namora|namorita|mera|ocean master|sub-mariner|poseidonis)\b/ },
@@ -48,17 +66,17 @@ const RULES = [
     { scene: 'asgard', pattern: /\b(asgardian|frost giant)\b/, fields: ['race'] },
     { scene: 'wakanda', pattern: /\b(wakanda|wakandan|black panther|shuri|okoye|killmonger|dora milaje|klaw|m'baku|man-ape|white wolf|nakia)\b/ },
     { scene: 'mystic', pattern: /\b(doctor strange|sorcerer supreme|mystic|dormammu|scarlet witch|wanda maximoff|clea|wong|mordo|nightmare|ancient one|magik|zatanna|zatara|doctor fate|dr\.? fate|constantine|raven|agatha|limbo|dark dimension|spectre|etrigan|sentinels of magic|justice league dark|brother voodoo|swamp thing|shazam)\b/ },
-    { scene: 'hell', pattern: /\b(ghost rider|hellboy|mephisto|blackheart|hell|satan|satana|lucifer|daimon|spawn|b\.?p\.?r\.?d|bureau for paranormal|abe sapien|liz sherman|hellstorm|son of satan|neron)\b/ },
+    { scene: 'hell', pattern: /\b(ghost rider|hellboy|mephisto|blackheart|hell(?!'s)|satan|satana|lucifer|daimon|spawn|b\.?p\.?r\.?d|bureau for paranormal|abe sapien|liz sherman|hellstorm|son of satan|neron)\b/ },
     { scene: 'hell', pattern: /\b(demon|vampire)\b/, fields: ['race'] },
     { scene: 'hell', pattern: /\b(violator|cogliostro|redeemer|overtkill|billy kincaid|trigon)\b/, fields: ['name'] },
     { scene: 'gamma', pattern: /\b(hulk|she-hulk|a-bomb|abomination|gamma|red hulk|red she-hulk|skaar|hulkling|doc samson|thunderbolt ross|bruce banner|hulk family|warbound|maestro|zzzax)\b/ },
     { scene: 'gamma', pattern: /^leader\b/, fields: ['name'] },
-    { scene: 'mutant', pattern: /\b(x-men|x-force|x-factor|x-corporation|x-statix|brotherhood of (evil )?mutants|xavier|magneto|new mutants|excalibur|hellfire club|morlocks|acolytes|weapon x|marauders|generation x|utopia|genosha|mutant)\b/ },
+    { scene: 'mutant', pattern: /\b(x-men|x-force|x-factor|x-corporation|x-statix|brotherhood of (evil )?mutants|xavier|new mutants|excalibur|hellfire club|morlocks|weapon x|marauders|generation x|utopia|mutant)\b/ },
     { scene: 'mutant', pattern: /\bmutant\b/, fields: ['race'] },
-    { scene: 'cosmos', pattern: /\b(guardians of the galaxy|thanos|silver surfer|galactus|nova corps|kree|skrull|shi'ar|black order|gamora|nebula|drax|rocket raccoon|groot|star-lord|adam warlock|ronan|annihilus|elders of the universe|collector|grandmaster|cosmic|herald|starjammers|jedi|sith|starfleet|rebel alliance|inhumans|attilan|thanagar)\b/ },
+    { scene: 'cosmos', pattern: /\b(thanos|silver surfer|galactus|nova corps|kree|skrull|shi'ar|black order|nebula|adam warlock|ronan|annihilus|elders of the universe|collector|grandmaster|cosmic|herald|starjammers|jedi|sith|starfleet|rebel alliance|inhumans|attilan|thanagar)\b/ },
     { scene: 'cosmos', pattern: /^(george lucas|star trek)$/, fields: ['publisher'] },
     { scene: 'cosmos', pattern: /\b(alien|cosmic entity|god \/ eternal|eternal|luphomoid|flora colossus|zen-whoberian|kakarantharaian|czarnian|martian|tamaranean|saiyan|rodian|gungan|yautja|xenomorph|talokite|bolovaxian|dathomirian|human-kree|strontian|spartoi|planet)\b/, fields: ['race'] },
-    { scene: 'newyork', pattern: /\b(new york|manhattan|queens|brooklyn|harlem|bronx|hell's kitchen|spider|daredevil|punisher|kingpin|defenders|heroes for hire|fantastic four|baxter building|daily bugle|venom|carnage|green goblin|hobgoblin|doctor octopus|vulture|electro|mysterio|kraven|luke cage|iron fist|jessica jones|elektra|bullseye|sinister six|new avengers|avengers mansion|rhino|lizard|morlun|tinkerer)\b/ }
+    { scene: 'newyork', pattern: /\b(new york|manhattan|queens|brooklyn|harlem|bronx|spider|defenders|heroes for hire|fantastic four|baxter building|daily bugle|venom|carnage|green goblin|hobgoblin|doctor octopus|vulture|electro|mysterio|kraven|luke cage|iron fist|jessica jones|sinister six|new avengers|avengers mansion|rhino|lizard|morlun|tinkerer)\b/ }
 ];
 
 // Cas ambigus tranchés à la main (id → scène), vérifiés sur data/heroes.json
@@ -81,13 +99,10 @@ export const SCENE_OVERRIDES = {
     212: 'mystic',     // Deadman
     216: 'gotham',     // Deathstroke
     219: 'newyork',    // Diamondback
-    222: 'mystic',     // Doctor Doom
     228: 'newyork',    // Donatello
-    236: 'tactical',   // Elastigirl
     240: 'speedforce', // Elongated Man
     264: 'cosmos',     // Flash Gordon
     286: 'mystic',     // Goblin Queen
-    298: 'tactical',   // Green Arrow
     312: 'tactical',   // Hawk
     360: 'oa',         // Jessica Cruz
     379: 'cosmos',     // Kang
@@ -96,7 +111,6 @@ export const SCENE_OVERRIDES = {
     400: 'mutant',     // Lady Deathstrike
     404: 'newyork',    // Leonardo
     409: 'newyork',    // Living Brain
-    430: 'alert',      // Mandarin
     441: 'cosmos',     // Medusa (Inhumains)
     450: 'newyork',    // Michelangelo
     454: 'gotham',     // Misfit
@@ -105,10 +119,9 @@ export const SCENE_OVERRIDES = {
     471: 'newyork',    // Moonstone
     477: 'newyork',    // Ms Marvel II
     541: 'newyork',    // Raphael
-    550: 'alert',      // Red Skull
     551: 'tactical',   // Red Tornado
     559: 'tactical',   // Rip Hunter
-    583: 'tactical',   // Sentry
+    583: 'newyork',    // Sentry
     590: 'newyork',    // She-Thing
     596: 'newyork',    // Silk Spectre
     597: 'newyork',    // Silk Spectre II
@@ -135,7 +148,11 @@ function fieldsOf(hero) {
     };
 }
 
+// Sans lieu identifié : New York pour Marvel, sinon selon l'alignement (décors DC)
 export function fallbackScene(hero) {
+    const publisher = norm(hero.publisher);
+    if (publisher.includes('marvel')) return 'newyork';
+    if (!publisher.includes('dc')) return 'haze';
     const alignment = String(hero.biography?.alignment || '').toLowerCase();
     if (alignment === 'good') return 'tactical';
     if (alignment === 'bad') return 'alert';
