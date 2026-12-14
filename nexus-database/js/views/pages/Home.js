@@ -2,28 +2,66 @@ import HeroProvider from '../../services/HeroProvider.js';
 import Utils from '../../services/Utils.js';
 import { getHistory } from '../../services/history.js';
 import { heroImageSrc } from '../../components/heroCard.js';
-import { biomeImage } from '../../scenes/index.js';
+import { dailyHero, dailyDuel } from '../../services/daily.js';
+import { STAT_KEYS, STAT_LABELS } from '../../services/heroStats.js';
 import { inUniverse, rememberUniverse } from '../../services/universe.js';
 
 const esc = Utils.escapeHtml;
 
-// Trois portes d'entrée. biome : image de public/biomes/ utilisée en fond si elle existe.
+// Deux grandes portes d'entrée : logo officiel sur décor comics (voir assets/style.css)
 const TILES = [
-    { key: 'marvel', label: 'Marvel', biome: 'newyork' },
-    { key: 'dc', label: 'DC', biome: 'gotham' },
-    { key: '', label: 'Tous les univers', biome: 'cosmos', href: '#/heroes?universe=all' }
+    { key: 'marvel', label: 'Marvel', width: 200, height: 80 },
+    { key: 'dc', label: 'DC', width: 96, height: 96 }
 ];
 
 function renderTile(tile, heroes) {
     const count = heroes.filter(h => inUniverse(h, tile.key)).length;
-    const href = tile.href || `#/heroes?universe=${tile.key}`;
     return `
         <li>
-            <a class="universe-tile tile-${tile.key || 'all'}" href="${href}" data-universe="${tile.key}" data-biome="${tile.biome}">
-                <span class="tile-name">${esc(tile.label)}</span>
+            <a class="universe-tile tile-${tile.key}" href="#/heroes?universe=${tile.key}" data-universe="${tile.key}">
+                <img class="tile-logo" src="/logos/${tile.key}.svg" alt="${esc(tile.label)}" width="${tile.width}" height="${tile.height}">
                 <span class="tile-count">${Utils.plural(count, 'personnage', 'personnages')}</span>
             </a>
         </li>`;
+}
+
+function portrait(hero) {
+    return `<img src="${esc(heroImageSrc(hero))}" alt="" width="120" height="160" loading="lazy" decoding="async">`;
+}
+
+function renderDailyHero(hero) {
+    if (!hero) return '';
+    const best = [...STAT_KEYS].sort((a, b) => hero.stats[b] - hero.stats[a]).slice(0, 3);
+    return `
+        <section class="home-card" aria-labelledby="daily-hero-title">
+            <h2 id="daily-hero-title">Personnage du jour</h2>
+            <div class="daily-hero">
+                ${portrait(hero)}
+                <div>
+                    <h3>${esc(hero.name)}</h3>
+                    <p class="daily-meta">${esc(hero.publisher)}</p>
+                    <dl class="daily-stats">
+                        ${best.map(key => `<div><dt>${STAT_LABELS[key]}</dt><dd>${hero.stats[key]}</dd></div>`).join('')}
+                    </dl>
+                    <a class="btn btn-small btn-primary" href="#/hero/${hero.id}">Ouvrir le dossier<span class="visually-hidden"> : ${esc(hero.name)}</span></a>
+                </div>
+            </div>
+        </section>`;
+}
+
+function renderDailyDuel(pair) {
+    if (!pair) return '';
+    const [a, b] = pair;
+    return `
+        <section class="home-card" aria-labelledby="daily-duel-title">
+            <h2 id="daily-duel-title">Duel du jour</h2>
+            <div class="daily-duel">
+                <figure>${portrait(a)}<figcaption>${esc(a.name)}</figcaption></figure>
+                <span class="daily-vs">contre</span>
+                <figure>${portrait(b)}<figcaption>${esc(b.name)}</figcaption></figure>
+            </div>
+            <a class="btn btn-small btn-primary" href="#/versus/${a.id}/${b.id}">Voir le pronostic</a>
+        </section>`;
 }
 
 function renderRecent() {
@@ -59,24 +97,23 @@ class Home {
             <section class="home-simple">
                 <header class="home-intro">
                     <h1 data-view-title class="home-title">N.E.X.U.S.</h1>
-                    <p class="home-tagline">${heroes.length} super-héros et vilains. Choisissez un univers ou cherchez un nom en haut de la page.</p>
+                    <p class="home-tagline">${heroes.length} super-héros et vilains. Choisissez un camp ou cherchez un nom en haut de la page.</p>
                 </header>
                 <nav aria-label="Univers">
                     <ul class="universe-tiles">${TILES.map(tile => renderTile(tile, heroes)).join('')}</ul>
+                    <a class="link all-universes" href="#/heroes?universe=all" data-universe="">Voir les ${heroes.length} personnages →</a>
                 </nav>
+                <div class="home-daily">
+                    ${renderDailyHero(dailyHero(heroes))}
+                    ${renderDailyDuel(dailyDuel(heroes))}
+                </div>
                 ${renderRecent()}
             </section>`;
     }
 
     afterRender() {
-        document.querySelectorAll('.universe-tile').forEach(tile => {
-            tile.addEventListener('click', () => rememberUniverse(tile.dataset.universe));
-            biomeImage(tile.dataset.biome).then(url => {
-                if (url && tile.isConnected) {
-                    tile.style.setProperty('--tile-image', `url("${url}")`);
-                    tile.classList.add('has-image');
-                }
-            });
+        document.querySelectorAll('.home-simple [data-universe]').forEach(link => {
+            link.addEventListener('click', () => rememberUniverse(link.dataset.universe));
         });
     }
 }

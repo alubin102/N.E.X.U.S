@@ -163,6 +163,31 @@ class HeroesList {
             .join('');
     }
 
+    // Marvel ou DC choisi : la page prend les couleurs et le décor de l'éditeur
+    themedUniverse() {
+        return this.universe === 'marvel' || this.universe === 'dc' ? this.universe : '';
+    }
+
+    themeClass() {
+        const key = this.themedUniverse();
+        return key ? ` universe-theme theme-${key}` : '';
+    }
+
+    renderHeader(heading) {
+        const key = this.themedUniverse();
+        if (!key) {
+            return `
+                <div class="section-header">
+                    <h1 data-view-title>${heading}</h1>
+                </div>`;
+        }
+        return `
+            <div class="universe-banner">
+                <img src="/logos/${key}.svg" alt="" class="banner-logo">
+                <h1 data-view-title>${heading} <span class="visually-hidden">${UNIVERSES[key].label}</span></h1>
+            </div>`;
+    }
+
     async render() {
         const heading = this.isSearch ? `Résultats pour « ${esc(this.query)} »` : 'Super-Héros';
 
@@ -185,10 +210,8 @@ class HeroesList {
         }
 
         return `
-            <section class="heroes-section">
-                <div class="section-header">
-                    <h1 data-view-title>${heading}</h1>
-                </div>
+            <section class="heroes-section${this.themeClass()}">
+                ${this.renderHeader(heading)}
                 ${this.renderUniverses()}
                 ${this.renderFilters()}
                 <p class="heroes-count"><span class="count-total">${this.countText()}</span> <span class="count-range">${this.rangeText()}</span></p>

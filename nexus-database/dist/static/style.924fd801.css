@@ -4081,39 +4081,63 @@ html[data-network="offline"] .hud-dot {
 .universe-tiles {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 
 .universe-tile {
-    --tile-fallback: linear-gradient(160deg, #1b2430 0%, #070b10 100%);
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 0.2rem;
-    min-height: clamp(180px, 30vw, 320px);
+    align-items: flex-start;
+    gap: 0.6rem;
+    min-height: clamp(220px, 32vw, 360px);
     padding: 1.2rem;
     overflow: hidden;
     border: 1px solid var(--line-strong);
+    border-bottom: 4px solid var(--accent);
     border-radius: 4px;
-    background: var(--tile-fallback);
-    color: var(--text-main);
+    background: #070b10;
+    color: #fff;
     text-decoration: none;
     isolation: isolate;
 }
 
-.universe-tile.tile-marvel { --tile-fallback: linear-gradient(160deg, #5a1212 0%, #1a0606 100%); }
-.universe-tile.tile-dc { --tile-fallback: linear-gradient(160deg, #10284e 0%, #050b18 100%); }
+/* Couleurs d'éditeur, fixes quel que soit le phosphore */
+.tile-marvel, .theme-marvel {
+    --accent: #ff4b52;
+    --accent-strong: #ed1d24;
+    --accent-rgb: 255, 75, 82;
+    --accent-soft: rgba(255, 75, 82, 0.12);
+}
 
-/* Image de l'univers (public/biomes/) quand elle existe */
+.tile-dc, .theme-dc {
+    --accent: #4aa3ff;
+    --accent-strong: #0376f2;
+    --accent-rgb: 74, 163, 255;
+    --accent-soft: rgba(74, 163, 255, 0.12);
+}
+
 .universe-tile::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -2;
-    background: var(--tile-image, none) center / cover no-repeat;
+    background: center / cover no-repeat;
     transition: transform 0.4s ease;
+}
+
+.tile-marvel::before {
+    background-image: url('/biomes/newyork.webp');
+    background-position: 82% 35%;
+}
+
+/* Plus haut que la tuile : le logo incrusté en haut de l'image reste hors champ */
+.tile-dc::before {
+    top: -30%;
+    bottom: -14%;
+    background-image: url('/biomes/gotham.webp');
 }
 
 .universe-tile::after {
@@ -4124,25 +4148,186 @@ html[data-network="offline"] .hud-dot {
     background: linear-gradient(180deg, rgba(4, 9, 14, 0) 35%, rgba(4, 9, 14, 0.9) 100%);
 }
 
-.tile-name {
-    font-family: 'Bebas Neue', Impact, sans-serif;
-    font-size: clamp(2rem, 4.5vw, 3.2rem);
-    letter-spacing: 0.08em;
-    line-height: 1;
+.tile-logo {
+    width: auto;
+    height: clamp(44px, 7vw, 76px);
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7));
 }
 
 .tile-count {
-    color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
 }
 
 .universe-tile:hover,
 .universe-tile:focus-visible {
     border-color: var(--accent);
+    box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.35);
 }
 
 html[data-motion="full"] .universe-tile:hover::before {
     transform: scale(1.04);
+}
+
+.all-universes {
+    display: block;
+    width: fit-content;
+    margin: 0.9rem auto 0;
+}
+
+.home-daily {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 1rem;
+}
+
+.home-card {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.9rem;
+    padding: 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg-surface-soft);
+}
+
+.home-card h2 {
+    justify-self: start;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.daily-hero {
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.daily-hero img,
+.daily-duel img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+}
+
+.daily-hero h3 {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.daily-meta {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.daily-stats {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0.6rem 0 0.8rem;
+    font-size: 0.85rem;
+}
+
+.daily-stats div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.daily-stats dd {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.daily-duel {
+    display: grid;
+    grid-template-columns: minmax(0, 120px) auto minmax(0, 120px);
+    align-items: center;
+    justify-content: center;
+    justify-self: stretch;
+    gap: 0.8rem;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.daily-vs {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 1.6rem;
+    color: var(--accent);
+}
+
+/* ── Liste aux couleurs d'un éditeur ── */
+.heroes-section.universe-theme {
+    border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.universe-banner {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    min-height: clamp(150px, 22vw, 240px);
+    padding: 1.2rem;
+    overflow: hidden;
+    border-bottom: 4px solid var(--accent-strong);
+    border-radius: 3px;
+    background: center / cover no-repeat;
+    isolation: isolate;
+}
+
+.theme-marvel .universe-banner {
+    background-image: url('/biomes/newyork.webp');
+    background-position: 80% 30%;
+}
+
+.theme-dc .universe-banner {
+    background-image: url('/biomes/gotham.webp');
+    background-position: center 62%;
+}
+
+/* Voile de lisibilité et trame d'impression comics */
+.universe-banner::before,
+.universe-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.universe-banner::before {
+    background: linear-gradient(90deg, rgba(4, 9, 14, 0.85) 0%, rgba(4, 9, 14, 0.35) 50%, rgba(4, 9, 14, 0) 100%);
+}
+
+.universe-banner::after {
+    background: radial-gradient(rgba(var(--accent-rgb), 0.28) 1px, transparent 1.3px) 0 0 / 9px 9px;
+    mask-image: linear-gradient(90deg, #000, transparent 60%);
+}
+
+.banner-logo {
+    width: auto;
+    height: clamp(44px, 6vw, 68px);
+}
+
+.universe-banner h1 {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    letter-spacing: 0.1em;
+    line-height: 1;
+    color: #fff;
+}
+
+.universe-theme .hero-card-body {
+    border-top: 3px solid var(--accent-strong);
 }
 
 .home-recent h2 {
@@ -4188,7 +4373,7 @@ html[data-motion="full"] .universe-tile:hover::before {
     }
 
     .universe-tile {
-        min-height: 130px;
+        min-height: 170px;
     }
 }
 

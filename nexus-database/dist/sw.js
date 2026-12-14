@@ -2,12 +2,12 @@
 //  - coquille de l'application + heroes.json : mis en cache à l'installation
 //  - portraits (/api/image) : stale-while-revalidate, 400 entrées au plus
 //  - navigation : réseau d'abord, coquille en cache hors ligne
-const VERSION = "75768b2c87";
+const VERSION = "4b04bda725";
 const PRECACHE = [
     "/",
     "/static/heroes.7bfc8088.json",
-    "/static/main.46f5d9fb.js",
-    "/static/style.6e5a7ef9.css",
+    "/static/main.6866576d.js",
+    "/static/style.924fd801.css",
     "/manifest.webmanifest",
     "/favicon.svg",
     "/icons/icon-192.png"
