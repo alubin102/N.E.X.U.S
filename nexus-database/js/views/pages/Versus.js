@@ -11,7 +11,8 @@ import { countUp } from '../../components/effects.js';
 import { isMotionFull } from '../../services/prefs.js';
 import { startCompare } from '../../components/compare.js';
 import { matricule } from './HeroDetail.js';
-import { themeClass } from '../../data/publishers.mjs';
+import { themeClass, themeKey } from '../../data/publishers.mjs';
+import { mountStorm } from '../../components/storm.js';
 
 const esc = Utils.escapeHtml;
 // Couleurs des deux camps : cyan / orange, distinguables aussi en daltonisme
@@ -133,6 +134,7 @@ class Versus {
         const result = duel(a, b);
         this.result = result;
         this.title = `${a.name} contre ${b.name}`;
+        this.universe = themeKey(a.publisher) === themeKey(b.publisher) ? themeKey(a.publisher) : '';
 
         return `
             <section class="versus" aria-labelledby="versus-title">
@@ -186,6 +188,8 @@ class Versus {
         const root = document.getElementById('app');
         if (!root) return;
 
+        this.storms = [...root.querySelectorAll('.versus-half.theme-dc')].map(half => mountStorm(half, { density: 0.8 }));
+
         root.querySelectorAll('[data-versus-pick]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const other = HeroProvider.getHeroById(btn.dataset.other);
@@ -216,6 +220,7 @@ class Versus {
     }
 
     destroy() {
+        this.storms?.forEach(stop => stop());
         unmountScene();
     }
 

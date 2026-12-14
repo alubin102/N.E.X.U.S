@@ -6,6 +6,8 @@ import { dailyHero, dailyDuel } from '../../services/daily.js';
 import { STAT_KEYS, STAT_LABELS } from '../../services/heroStats.js';
 import { inUniverse, rememberUniverse } from '../../services/universe.js';
 import { playUniverseIntro } from '../../components/universeIntro.js';
+import { mountStorm } from '../../components/storm.js';
+import { revealOnScroll } from '../../components/reveal.js';
 
 const esc = Utils.escapeHtml;
 
@@ -21,6 +23,7 @@ function renderTile(tile, heroes) {
         <li>
             <a class="universe-tile tile-${tile.key}" href="#/heroes?universe=${tile.key}" data-universe="${tile.key}">
                 <img class="tile-logo" src="/logos/${tile.key}.svg" alt="${esc(tile.label)}" width="${tile.width}" height="${tile.height}">
+                ${tile.key === 'marvel' ? '<span class="tile-burst" aria-hidden="true"></span>' : ''}
                 <span class="tile-count">${Utils.plural(count, 'personnage', 'personnages')}</span>
             </a>
         </li>`;
@@ -112,7 +115,14 @@ class Home {
             </section>`;
     }
 
+    destroy() {
+        this.stopStorm?.();
+        this.stopReveal?.();
+    }
+
     afterRender() {
+        this.stopStorm = mountStorm(document.querySelector('.tile-dc'), { density: 0.8 });
+        this.stopReveal = revealOnScroll(document.querySelectorAll('.home-card, .home-recent'));
         document.querySelectorAll('.home-simple [data-universe]').forEach(link => {
             link.addEventListener('click', (e) => {
                 rememberUniverse(link.dataset.universe);

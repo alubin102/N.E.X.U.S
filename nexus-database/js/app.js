@@ -2,6 +2,7 @@ import HeroProvider from './services/HeroProvider.js';
 import Utils from './services/Utils.js';
 import CONFIG from './config.js';
 import Router from './router.js';
+import { universeOf } from './services/chrome.js';
 import { runLoader } from './loader.js';
 import { syncFavoriteButtons } from './components/heroCard.js';
 import SearchBox from './components/searchBox.js';
@@ -171,12 +172,14 @@ function setupCardTilt() {
         card.classList.remove('is-tilting');
         card.style.removeProperty('--tilt-x');
         card.style.removeProperty('--tilt-y');
+        card.style.removeProperty('--px');
+        card.style.removeProperty('--py');
         card = null;
     };
 
     document.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse' || document.documentElement.dataset.motion !== 'full') return;
-        const target = e.target.closest?.('.hero-card:not(.skeleton-card)');
+        const target = e.target.closest?.('.hero-card:not(.skeleton-card), .universe-tile');
         if (target !== card) {
             reset();
             card = target;
@@ -191,6 +194,8 @@ function setupCardTilt() {
             const x = (point.x - rect.left) / rect.width - 0.5;
             const y = (point.y - rect.top) / rect.height - 0.5;
             card.classList.add('is-tilting');
+            card.style.setProperty('--px', x.toFixed(3));
+            card.style.setProperty('--py', y.toFixed(3));
             card.style.setProperty('--tilt-x', `${(x * 10).toFixed(2)}deg`);
             card.style.setProperty('--tilt-y', `${(-y * 10).toFixed(2)}deg`);
         });
@@ -271,10 +276,12 @@ async function start() {
         appElement,
         resolve: resolveRoute,
         ensureData: ensureDataLoaded,
-        onNavigate: ({ request, firstRender }) => {
+        onNavigate: ({ request, view, firstRender }) => {
             if (!firstRender) play(request.resource === 'hero' ? 'open' : 'nav');
             updateNavigation(request);
             syncSearchInput(request);
+            document.documentElement.dataset.universe = universeOf(view);
+            if (request.resource !== 'heroes' && request.resource !== 'search') HeroesList.lastWasList = false;
         }
     });
 

@@ -9,8 +9,14 @@ import { alignmentKey } from '../../services/i18n.js';
 import { SORTS } from '../../services/heroStats.js';
 import { UNIVERSES, universeKey, inUniverse, storedUniverse, rememberUniverse } from '../../services/universe.js';
 import { playUniverseIntro } from '../../components/universeIntro.js';
+import { mountStorm } from '../../components/storm.js';
+import { revealOnScroll } from '../../components/reveal.js';
+import { isMotionFull } from '../../services/prefs.js';
 
 const esc = Utils.escapeHtml;
+
+// Au-delà, les cartes ne glissent plus au filtrage (coût des transitions)
+const MORPH_LIMIT = 48;
 
 const ALIGNMENT_OPTIONS = { good: 'Héros', bad: 'Vilains', neutral: 'Neutres' };
 const GENDER_OPTIONS = { male: 'Hommes', female: 'Femmes', unknown: 'Non renseigné' };
@@ -265,8 +271,29 @@ class HeroesList {
         });
 
         this.bindLoadMore();
+        // Depuis une liste (filtre, tri), les cartes visibles glissent : pas de cascade par-dessus
+        const fromList = Boolean(HeroesList.lastWasList);
+        HeroesList.lastWasList = true;
+        this.reveals = [revealOnScroll(appElement.querySelectorAll('#heroes-grid .hero-card'), { skipVisible: fromList })];
+        this.nameCards(appElement);
+        if (this.themedUniverse() === 'dc') {
+            this.stopStorm = mountStorm(appElement.querySelector('.universe-banner'));
+        }
         imageLoader.observeAll(appElement);
         announce(this.countText());
+    }
+
+    // Un nom de transition par carte : au filtrage, chacune glisse vers sa nouvelle place
+    nameCards(root) {
+        if (!isMotionFull()) return;
+        [...root.querySelectorAll('#heroes-grid .hero-card')].slice(0, MORPH_LIMIT).forEach(card => {
+            card.style.viewTransitionName = `card-${card.dataset.heroId}`;
+        });
+    }
+
+    destroy() {
+        this.stopStorm?.();
+        this.reveals?.forEach(stop => stop());
     }
 
     bindLoadMore() {
@@ -283,7 +310,10 @@ class HeroesList {
         const template = document.createElement('template');
         template.innerHTML = this.renderCards(this.page, this.page);
         const added = template.content.querySelectorAll('.hero-card').length;
+        const fresh = [...template.content.querySelectorAll('.hero-card')];
         grid.appendChild(template.content);
+        this.reveals.push(revealOnScroll(fresh));
+        this.nameCards(this.root);
         imageLoader.observeAll(grid);
 
         // L'URL garde la plage affichée : un retour arrière la reconstruit à l'identique

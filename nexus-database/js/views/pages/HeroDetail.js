@@ -20,6 +20,8 @@ import {
     formatHeight, formatWeight, imperialTitle, alignmentKey, UNKNOWN
 } from '../../services/i18n.js';
 import { themeClass, themeKey } from '../../data/publishers.mjs';
+import { mountStorm } from '../../components/storm.js';
+import { revealOnScroll } from '../../components/reveal.js';
 
 const esc = Utils.escapeHtml;
 
@@ -91,6 +93,7 @@ class HeroDetail {
 
         const hero = this.hero;
         this.title = hero.name;
+        this.universe = themeKey(hero.publisher);
         const align = alignmentKey(hero.biography?.alignment);
         const threat = threatLevel(hero);
         const id = matricule(hero.id);
@@ -102,6 +105,7 @@ class HeroDetail {
         return `
             <section class="hero-detail dossier align-${align} ${theme}"${accent} data-hero-id="${hero.id}">
                 <div class="scene-host" aria-hidden="true"></div>
+                <div class="storm-host" aria-hidden="true"></div>
                 <div class="dossier-inner">
                     <div class="dossier-topbar">
                         <a href="${esc(Router.lastListHash())}" class="back-link" data-back-to-list>← Retour aux super-héros</a>
@@ -290,35 +294,47 @@ class HeroDetail {
         const host = appElement.querySelector('.scene-host');
         mountHeroScene(this.hero, host);
         this.removeDebug = renderDebugPicker(this.hero, host);
+        if (themeKey(this.hero.publisher) === 'dc') {
+            this.stopStorm = mountStorm(appElement.querySelector('.storm-host'));
+        }
     }
 
     destroy() {
         unmountScene();
+        this.stopStorm?.();
+        this.stopReveal?.();
         if (this.removeDebug) this.removeDebug();
     }
 
-    // Ouverture du dossier : matricule brouillé, portrait déchiffré, compteurs
+    // Ouverture du dossier : portrait déchiffré, nom frappé, sections dévoilées au défilement
     playIntro(root) {
+        const sections = root.querySelectorAll('.hero-stats, .info-section, .related, .rating-section');
+        this.stopReveal = revealOnScroll(sections, {
+            onReveal: section => {
+                if (!section.classList.contains('hero-stats')) return;
+                section.querySelectorAll('.stat-list [data-count]').forEach((el, i) => countUp(el, { delay: i * 80 }));
+                const total = section.querySelector('.stat-total [data-count]');
+                if (total) countUp(total, { delay: 480, duration: 700 });
+            }
+        });
         if (!isMotionFull()) return;
-        // Marvel : nom posé en tampon ; DC : le portrait sort de l'ombre au lieu d'être déchiffré
+        // Marvel : nom posé en tampon ; DC : nom frappé par la foudre, portrait sorti de l'ombre
         const theme = themeKey(this.hero.publisher);
-        if (theme === 'marvel') root.querySelector('.dossier-identity h1')?.classList.add('is-stamped');
+        const name = root.querySelector('.dossier-identity h1');
+        if (theme === 'marvel') name?.classList.add('is-stamped');
+        if (theme === 'dc') name?.classList.add('is-struck');
         const reveal = theme === 'dc' ? 'is-emerging' : 'is-decrypting';
         const frame = root.querySelector('.photo-frame');
         const img = frame?.querySelector('img');
-        if (img) {
-            const decrypt = () => frame.classList.add(reveal);
-            if (img.complete && img.naturalWidth) {
-                decrypt();
-            } else {
-                frame.classList.add('is-encrypted');
-                img.addEventListener('load', decrypt, { once: true });
-                img.addEventListener('error', decrypt, { once: true });
-            }
+        if (!img) return;
+        const decrypt = () => frame.classList.add(reveal);
+        if (img.complete && img.naturalWidth) {
+            decrypt();
+        } else {
+            frame.classList.add('is-encrypted');
+            img.addEventListener('load', decrypt, { once: true });
+            img.addEventListener('error', decrypt, { once: true });
         }
-        root.querySelectorAll('.stat-list [data-count]').forEach((el, i) => countUp(el, { delay: i * 80 }));
-        const total = root.querySelector('.stat-total [data-count]');
-        if (total) countUp(total, { delay: 480, duration: 700 });
     }
 
     // Couleur d'accent tirée du portrait, appliquée une fois l'image chargée
