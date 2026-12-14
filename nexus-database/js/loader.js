@@ -1,4 +1,6 @@
 import CONFIG from './config.js';
+import { pickFlipPortraits, flipDelays } from './boot/flip.mjs';
+import { getImageUrl } from './services/ImageLoader.js';
 
 // Écran de boot. Les textes sont liés aux vraies données (nombre de dossiers,
 // niveau d'accréditation). Il est passable (Échap, Entrée, clic) et ne s'affiche
@@ -55,6 +57,8 @@ const CSS = `
     display: flex;
     flex-direction: column;
     gap: 4px;
+    align-items: center;
+    text-align: center;
 }
 
 .nb-title {
@@ -132,8 +136,8 @@ const CSS = `
     width: 0%;
     background: repeating-linear-gradient(
         60deg,
-        #4a9632 0, #4a9632 9px,
-        #3a7828 9px, #3a7828 18px
+        var(--accent-strong) 0, var(--accent-strong) 9px,
+        rgba(var(--accent-rgb),0.55) 9px, rgba(var(--accent-rgb),0.55) 18px
     );
     transition: width 0.08s linear;
     position: relative;
@@ -144,7 +148,7 @@ const CSS = `
     position: absolute;
     top: 0; right: 0;
     width: 6px; height: 100%;
-    background: #9de87a;
+    background: var(--accent);
     opacity: 0.8;
     box-shadow: 0 0 8px var(--accent);
 }
@@ -232,6 +236,91 @@ const CSS = `
     animation: nb-fadeout 0.6s ease forwards;
 }
 
+/* Feuilletage puis impression du titre */
+.nb-flip img {
+    animation: nb-page 0.12s ease-out;
+    transform-origin: left center;
+}
+
+@keyframes nb-page {
+    from { transform: perspective(500px) rotateY(-70deg); filter: brightness(1.6); }
+}
+
+.nb-title.nb-print {
+    animation: nb-print 0.35s steps(6, end);
+}
+
+@keyframes nb-print {
+    from { clip-path: inset(0 100% 0 0); text-shadow: 0 0 40px var(--accent); }
+    to   { clip-path: inset(0 0 0 0); }
+}
+
+/* Sceau puis portes blindées */
+.nb-seal {
+    position: fixed;
+    top: calc(50% - 70px);
+    left: calc(50% - 70px);
+    width: 140px;
+    height: 140px;
+    z-index: 3;
+    color: var(--accent);
+    fill: none;
+    stroke: currentColor;
+    background: #04090e;
+    border-radius: 50%;
+    animation: nb-seal 0.4s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+@keyframes nb-seal {
+    from { transform: rotate(-200deg) scale(0.3); opacity: 0; }
+}
+
+#nexus-boot.nb-open {
+    background: transparent;
+    pointer-events: none;
+}
+
+#nexus-boot.nb-open::before,
+#nexus-boot.nb-open .nb-inner {
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+#nexus-boot.nb-open .nb-seal {
+    opacity: 0;
+    transition: opacity 0.3s 0.2s;
+}
+
+.nb-door {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 50.5%;
+    background:
+        repeating-linear-gradient(180deg, transparent 0 58px, rgba(var(--accent-rgb),0.12) 58px 60px),
+        #04090e;
+    animation: nb-door-left 0.6s cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+
+.nb-door-left {
+    left: 0;
+    border-right: 2px solid var(--accent);
+}
+
+.nb-door-right {
+    right: 0;
+    border-left: 2px solid var(--accent);
+    animation-name: nb-door-right;
+}
+
+@keyframes nb-door-left { to { transform: translateX(-101%); } }
+@keyframes nb-door-right { to { transform: translateX(101%); } }
+
+@media (max-height: 700px) {
+    #nexus-boot .nb-flip { width: 105px; height: 140px; }
+    #nexus-boot .nb-log { display: none; }
+}
+
 @keyframes nb-fadein {
     from { opacity: 0; transform: translateX(-4px); }
     to   { opacity: 1; transform: translateX(0); }
@@ -304,6 +393,8 @@ function buildLoader() {
     el.tabIndex = -1;
     el.innerHTML = `
         <div class="nb-inner">
+            <div class="nb-hero-image nb-flip" aria-hidden="true" hidden><img alt=""></div>
+
             <div class="nb-brand">
                 <div class="nb-title">N.E.X.U.S.</div>
                 <div class="nb-subtitle">Network of Enhanced eXpert Unified Systems</div>
@@ -389,6 +480,50 @@ async function playSequences(el, ctx, isSkipped) {
     }
 }
 
+// Portraits qui défilent comme des pages. Sauté s'ils ne sont pas prêts à temps.
+async function playFlip(el, dataReady, isSkipped) {
+    const heroes = await Promise.race([dataReady, wait(1500)]).catch(() => null);
+    const loading = pickFlipPortraits(heroes).map(url => new Promise(resolve => {
+        const probe = new Image();
+        probe.onload = () => resolve(probe.src);
+        probe.onerror = () => resolve(null);
+        probe.src = getImageUrl(url);
+        // Au plus 800 ms d'attente par portrait
+        wait(800).then(() => resolve(null));
+    }));
+    const ready = (await Promise.all(loading)).filter(Boolean);
+    if (ready.length < 4 || isSkipped()) return;
+
+    const frame = el.querySelector('.nb-flip');
+    const delays = flipDelays(ready.length);
+    frame.hidden = false;
+    for (let i = 0; i < ready.length; i += 1) {
+        if (isSkipped()) return;
+        // Une nouvelle balise relance l'animation de page (l'image est déjà en cache)
+        const page = new Image();
+        page.alt = '';
+        page.src = ready[i];
+        frame.replaceChildren(page);
+        await wait(delays[i]);
+    }
+    el.querySelector('.nb-title').classList.add('nb-print');
+}
+
+// Fin du démarrage : le sceau se verrouille, les deux portes s'écartent sur la page
+async function openDoors(el, isSkipped) {
+    el.insertAdjacentHTML('beforeend', `
+        <svg class="nb-seal" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" stroke-width="2"/>
+            <circle cx="50" cy="50" r="36" stroke-width="6" stroke-dasharray="14 5"/>
+            <path d="M35 68 V32 L65 68 V32" stroke-width="6"/>
+        </svg>`);
+    await wait(400);
+    if (isSkipped()) return;
+    el.insertAdjacentHTML('afterbegin', '<div class="nb-door nb-door-left"></div><div class="nb-door nb-door-right"></div>');
+    el.classList.add('nb-open');
+    await wait(600);
+}
+
 export async function runLoader({ dataReady = Promise.resolve(null) } = {}) {
     if (alreadySeen()) return;
     markSeen();
@@ -425,13 +560,17 @@ export async function runLoader({ dataReady = Promise.resolve(null) } = {}) {
         setProgress(el, 100);
         await Promise.race([wait(500), skipPromise]);
     } else {
-        await Promise.race([playSequences(el, ctx, () => skipped), skipPromise]);
-        if (!skipped) await Promise.race([wait(400), skipPromise]);
+        const isSkipped = () => skipped;
+        const intro = Promise.all([playSequences(el, ctx, isSkipped), playFlip(el, dataReady, isSkipped)]);
+        await Promise.race([intro, skipPromise]);
+        if (!skipped) await Promise.race([openDoors(el, isSkipped), skipPromise]);
     }
 
     document.removeEventListener('keydown', onKey);
-    if (skipped || reduced) el.style.animationDuration = '0.2s';
-    el.classList.add('nb-done');
-    await wait(skipped || reduced ? 220 : 650);
+    if (skipped || reduced) {
+        el.style.animationDuration = '0.2s';
+        el.classList.add('nb-done');
+        await wait(220);
+    }
     el.remove();
 }
