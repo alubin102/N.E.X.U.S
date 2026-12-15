@@ -541,10 +541,10 @@ export async function runLoader({ dataReady = Promise.resolve(null) } = {}) {
         resolveSkip();
     };
     const onKey = (e) => {
-        if (e.key === 'Escape' || e.key === 'Enter') {
-            e.preventDefault();
-            skip();
-        }
+        // Touche quelconque (hors modificateurs seuls) : la séquence est passée
+        if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
+        e.preventDefault();
+        skip();
     };
     document.addEventListener('keydown', onKey);
     el.addEventListener('click', skip);
@@ -563,8 +563,17 @@ export async function runLoader({ dataReady = Promise.resolve(null) } = {}) {
         await Promise.race([wait(500), skipPromise]);
     } else {
         const isSkipped = () => skipped;
-        const intro = Promise.all([playSequences(el, ctx, isSkipped), playFlip(el, dataReady, isSkipped)]);
-        await Promise.race([intro, skipPromise]);
+        // Séquence bornée : au-delà de 700 ms elle se termine d'elle-même (rideau 500 ms, total ≈ 1,2 s)
+        let capped = false;
+        const cut = () => skipped || capped;
+        const cap = wait(700).then(() => { capped = true; });
+        const intro = Promise.all([playSequences(el, ctx, cut), playFlip(el, dataReady, cut)]);
+        await Promise.race([intro, skipPromise, cap]);
+        if (capped && !skipped) {
+            el.querySelector('#nb-agents').textContent = (ctx.count || CONFIG.api.maxHeroId).toLocaleString('fr-FR');
+            el.querySelector('#nb-status').textContent = 'SYSTÈME EN LIGNE';
+            setProgress(el, 100);
+        }
         if (!skipped) await Promise.race([openDoors(el, isSkipped), skipPromise]);
     }
 

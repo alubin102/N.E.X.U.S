@@ -24,7 +24,7 @@ body::before {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 9999;
+    z-index: 0;
     background: repeating-linear-gradient(
         0deg,
         transparent,
@@ -6052,4 +6052,133 @@ a, button, summary, label, select, input, [role="button"], [role="tab"], [role="
         min-width: 44px;
         justify-content: center;
     }
+}
+
+/* ══════════════════ P1-10 : PORTRAITS SANS VOILE, MATIÈRES DE THÈME ══════════════════
+   Le balayage et la texture d'univers passent derrière le contenu : plus aucun
+   voile sur les portraits. Ils ne se voient que sur le fond et entre les panneaux. */
+
+main,
+.site-footer {
+    position: relative;
+    z-index: 1;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--fx-texture, none);
+    opacity: var(--fx-texture-opacity, 0);
+}
+
+/* ══════════════════ P1-05 : MORPHING D'UNIVERS (A-02) ══════════════════ */
+
+@keyframes circle-reveal {
+    from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+    to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+@keyframes scan-reveal {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+/* Pendant la révélation, le fond vient de l'instantané : pas d'interpolation parallèle */
+html[data-vt-universe] {
+    transition: none !important;
+}
+
+html[data-vt-universe]::view-transition-old(root),
+html[data-vt-universe]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html[data-vt-universe="circle"]::view-transition-new(root) {
+    animation: circle-reveal 0.65s var(--ease-morph) both;
+}
+
+html[data-vt-universe="dc"]::view-transition-new(root) {
+    animation: scan-reveal 0.65s var(--ease-morph) both;
+}
+
+.universe-scan {
+    position: fixed;
+    top: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 10000;
+    pointer-events: none;
+    background: #9fe8ff;
+    box-shadow: 0 0 14px 3px rgba(159, 232, 255, 0.8);
+}
+
+/* ══════════════════ P1-08 : SQUELETTES PAR UNIVERS (A-19) ══════════════════ */
+
+@keyframes skeleton-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+}
+
+.skeleton-block {
+    position: relative;
+    overflow: hidden;
+}
+
+/* core : lignes de balayage verticales */
+html[data-universe="core"] .skeleton-block::after,
+html:not([data-universe]) .skeleton-block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(var(--accent-rgb), 0.16) 0 2px, transparent 2px 14px);
+    animation: skeleton-sweep 1.4s linear infinite;
+}
+
+/* Marvel : case de planche, trame de points */
+html[data-universe="marvel"] .skeleton-block {
+    background: radial-gradient(rgba(255, 75, 82, 0.35) 1.5px, transparent 2px) 0 0 / 10px 10px, #160a0d;
+    animation: none;
+    outline: 3px solid #000;
+    outline-offset: -3px;
+}
+
+html[data-universe="marvel"] .skeleton-block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.12) 50%, transparent 60%);
+    animation: skeleton-sweep 1.4s linear infinite;
+}
+
+/* DC : grille tactique, curseur de scan cyan */
+html[data-universe="dc"] .skeleton-block {
+    background:
+        linear-gradient(rgba(74, 163, 255, 0.14) 1px, transparent 1px) 0 0 / 100% 24px,
+        linear-gradient(90deg, rgba(74, 163, 255, 0.14) 1px, transparent 1px) 0 0 / 24px 100%,
+        #070e1a;
+    animation: none;
+}
+
+html[data-universe="dc"] .skeleton-block::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: #9fe8ff;
+    box-shadow: 0 0 12px 2px rgba(159, 232, 255, 0.7);
+    animation: skeleton-scan 1.4s linear infinite;
+}
+
+@keyframes skeleton-scan {
+    from { left: 0; }
+    to { left: calc(100% - 3px); }
+}
+
+html:not([data-motion="full"]) .skeleton-block::after {
+    animation: none;
 }

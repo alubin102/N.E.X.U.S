@@ -117,6 +117,9 @@ html[data-universe="marvel"] {
     --accent-rgb: 255, 75, 82;
     --line-rgb: 255, 214, 190;
     --glow-color: rgba(255, 75, 82, 0.35);
+    /* Trame de points (halftone) */
+    --fx-texture: radial-gradient(rgba(255, 75, 82, 0.5) 1.5px, transparent 2px) 0 0 / 11px 11px;
+    --fx-texture-opacity: 0.22;
 }
 
 /* ── DC : néo-noir ── */
@@ -136,6 +139,9 @@ html[data-universe="dc"] {
     --line-rgb: 130, 170, 230;
     --glow-color: rgba(74, 163, 255, 0.3);
     --scanline-alpha: 0.05;
+    /* Métal brossé : fines stries verticales */
+    --fx-texture: repeating-linear-gradient(90deg, rgba(159, 232, 255, 0.55) 0 1px, transparent 1px 3px);
+    --fx-texture-opacity: 0.06;
 }
 
 /* ── Morphing : interpolation des couleurs au changement d'univers ──

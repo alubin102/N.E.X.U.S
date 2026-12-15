@@ -1,4 +1,5 @@
 import Utils from './services/Utils.js';
+import { morphKind } from './services/chrome.js';
 import DataError from './views/pages/DataError.js';
 import { announce } from './components/toast.js';
 
@@ -11,7 +12,8 @@ let activeRouter = null;
 // une entrée nouvelle remonte en haut de page, une entrée déjà vue (Retour / Suivant)
 // retrouve sa position de défilement.
 export default class Router {
-    constructor({ appElement, resolve, ensureData, onNavigate }) {
+    constructor({ appElement, resolve, ensureData, onNavigate, universeOf = () => '' }) {
+        this.universeOf = universeOf;
         this.appElement = appElement;
         this.resolve = resolve;
         this.ensureData = ensureData;
@@ -151,7 +153,13 @@ export default class Router {
             Router.rememberListHash(window.location.hash);
         }
 
+        const root = document.documentElement;
+        const nextUniverse = this.universeOf(view);
+        const kind = morphKind(root.dataset.universe, nextUniverse);
+
         const swap = () => {
+            // Même rappel que la transition de vue : le nouvel univers est dans l'instantané
+            root.dataset.universe = nextUniverse;
             this.appElement.innerHTML = html;
             if (typeof view.afterRender === 'function') {
                 view.afterRender();
@@ -162,7 +170,7 @@ export default class Router {
             this.positions.set(key, target);
         };
 
-        await this.transition(swap);
+        await this.transition(swap, kind);
 
         if (this.onNavigate) {
             this.onNavigate({ request, view, firstRender: this.firstRender });
@@ -177,7 +185,7 @@ export default class Router {
 
     // Transition de page (150 ms) : View Transitions API si disponible, sinon
     // classe CSS sur la nouvelle vue. Rien en animation réduite ou au premier rendu.
-    async transition(render) {
+    async transition(render, kind = '') {
         const full = document.documentElement.dataset.motion === 'full';
         // Le rendu ne doit avoir lieu qu'une fois, quel que soit le chemin pris
         let done = false;
@@ -191,9 +199,15 @@ export default class Router {
             return;
         }
         if (typeof document.startViewTransition === 'function') {
+            const root = document.documentElement;
+            // Changement d'univers : révélation du fond (cercle ou balayage), couleurs figées dans l'instantané
+            if (kind) {
+                root.dataset.vtUniverse = kind;
+                if (kind === 'dc') this.playScanLine();
+            }
             const vt = document.startViewTransition(swap);
             vt.ready.catch(() => {});
-            vt.finished.catch(() => {});
+            vt.finished.catch(() => {}).finally(() => { delete root.dataset.vtUniverse; });
             // Filet de sécurité : si le navigateur ne peint plus (onglet en arrière-plan),
             // le rappel de la transition peut tarder indéfiniment
             const timeout = new Promise(resolve => setTimeout(resolve, 400));
@@ -208,6 +222,19 @@ export default class Router {
         this.appElement.classList.remove('page-enter');
         void this.appElement.offsetWidth;
         this.appElement.classList.add('page-enter');
+    }
+
+    // Ligne cyan qui descend avec le balayage DC (même durée que la révélation)
+    playScanLine() {
+        const line = document.createElement('div');
+        line.className = 'universe-scan';
+        line.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(line);
+        const run = line.animate(
+            [{ transform: 'translateY(0)' }, { transform: 'translateY(100vh)' }],
+            { duration: 650, easing: 'cubic-bezier(0.6, 0, 0.2, 1)', fill: 'forwards' }
+        );
+        run.finished.catch(() => {}).finally(() => line.remove());
     }
 
     // Chargement des données impossible : vue dédiée avec « Réessayer », focus sur le titre

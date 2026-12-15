@@ -288,13 +288,14 @@ async function start() {
     router = new Router({
         appElement,
         resolve: resolveRoute,
+        universeOf,
         ensureData: ensureDataLoaded,
         onNavigate: ({ request, view, firstRender }) => {
             if (!firstRender) play(request.resource === 'hero' ? 'open' : 'nav');
             updateNavigation(request);
             syncSearchInput(request);
             const root = document.documentElement;
-            root.dataset.universe = universeOf(view);
+            root.dataset.universe = universeOf(view); // déjà posé par le routeur ; garde le premier rendu
             // Après le premier rendu seulement : le morphing des couleurs ne joue pas au chargement
             if (firstRender) requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
             if (request.resource !== 'heroes' && request.resource !== 'search') HeroesList.lastWasList = false;
@@ -337,6 +338,14 @@ async function start() {
 // Préférences (animation, thème) posées avant tout affichage
 applyPrefs();
 installImageFallback();
+
+// Point d'origine du morphing d'univers : dernier clic ou toucher (centre au clavier)
+{
+    const root = document.documentElement;
+    const mark = (x, y) => { root.style.setProperty('--vt-x', `${x}px`); root.style.setProperty('--vt-y', `${y}px`); };
+    document.addEventListener('pointerdown', e => mark(e.clientX, e.clientY), true);
+    document.addEventListener('keydown', () => mark(innerWidth / 2, innerHeight / 2), true);
+}
 
 // Les données sont demandées dès l'exécution du script, en parallèle du reste
 // Un échec ici ne bloque pas le démarrage : le routeur affiche la vue « Réessayer »
