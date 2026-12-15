@@ -6,9 +6,13 @@ import Router from '../../router.js';
 import { renderFavoriteButton, heroImageSrc } from '../../components/heroCard.js';
 import { renderRadar } from '../../components/radar.js';
 import { STAT_KEYS, STAT_LABELS, totalPower, threatLevel } from '../../services/heroStats.js';
+import { statRank, averageStats } from '../../services/statRank.js';
+import { parseAppearance, TIMELINE_DECADES } from '../../services/appearance.js';
+import { mountRadarInteractions } from '../../components/radarInteractive.js';
+import { onceInView } from '../../services/motion.js';
 import { extractAccent } from '../../services/accentColor.js';
 import { recordVisit } from '../../services/history.js';
-import { linkifyHeroes, relatedHeroes } from '../../services/linker.js';
+import { linkifyHeroes, relatedHeroes, teamSize } from '../../services/linker.js';
 import { mountHeroScene, unmountScene, renderDebugPicker, sceneFor, SCENE_LABELS } from '../../scenes/index.js';
 import { renderStars } from '../../components/stars.js';
 import { toast, announce } from '../../components/toast.js';
@@ -127,8 +131,10 @@ class HeroDetail {
                                          decoding="async">
                                     <span class="decrypt-overlay" aria-hidden="true"></span>
                                 </figure>
-                                ${renderFavoriteButton(hero, { large: true })}
-                                <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}${renderShareButton(hero)}</div>
+                                <div class="dossier-bar">
+                                    ${renderFavoriteButton(hero, { large: true })}
+                                    <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}${renderShareButton(hero)}</div>
+                                </div>
                             </aside>
 
                             <div class="hero-detail-content">
@@ -141,6 +147,7 @@ class HeroDetail {
                                         <li class="badge badge-align">${esc(translateAlignment(hero.biography?.alignment))}</li>
                                         <li class="badge badge-threat threat-${threat.key}">Menace ${threat.label}</li>
                                     </ul>
+                                    <p class="dossier-total"><span class="dossier-total-value" data-count="${totalPower(hero)}">${totalPower(hero)}</span><span class="dossier-total-max">/600</span> <span class="dossier-total-label">puissance totale</span></p>
                                     ${this.renderKeyFacts(hero)}
                                 </header>
 
@@ -225,18 +232,27 @@ class HeroDetail {
             ? 'Niveau de menace : données insuffisantes pour l\'évaluer.'
             : `Niveau de menace : <strong>${threat.label}</strong> · ${threat.description} (indice ${Math.round(threat.score * 100)}/100)`;
 
+        const all = HeroProvider.getAllHeroes();
+        const ranks = Object.fromEntries(STAT_KEYS.map(key => [key, { value: Number(stats[key]) || 0, ...statRank(all, hero, key) }]));
+        const group = themeKey(hero.publisher) ? all.filter(h => h.publisher === hero.publisher) : all;
+        const groupLabel = themeKey(hero.publisher) ? hero.publisher : 'toute la base';
+        const average = averageStats(group);
         return `
             <section class="hero-stats" aria-labelledby="stats-title">
                 <h2 id="stats-title">Profil de puissance</h2>
                 <div class="stats-layout">
-                    <div class="radar-wrap">${renderRadar([{ stats, color: 'var(--hero-accent)', label: hero.name }])}</div>
+                    <div class="radar-wrap">
+                        ${renderRadar([{ stats, color: 'var(--hero-accent)', label: hero.name }], { interactive: true, ranks, average })}
+                        <div id="radar-tip" class="radar-tip" role="tooltip" hidden></div>
+                        <button type="button" class="btn btn-small radar-average-toggle" data-radar-average aria-pressed="false">Moyenne : ${esc(groupLabel)}</button>
+                    </div>
                     <div>
                         <ul class="stat-list">${STAT_KEYS.map((key, i) => {
                             const value = Math.max(0, Math.min(100, stats[key] || 0));
                             return `
-                                <li class="stat" style="--i:${i}">
+                                <li class="stat${value === 100 ? ' is-max' : ''}" style="--i:${i}">
                                     <div class="stat-head">
-                                        <span class="stat-label">${STAT_LABELS[key]}</span>
+                                        <span class="stat-label">${STAT_LABELS[key]}${value === 100 ? '<span class="max-star" aria-hidden="true"> ★</span><span class="visually-hidden"> (maximum)</span>' : ''}</span>
                                         <span class="stat-value" data-count="${value}">${value}<span class="stat-max">/100</span></span>
                                     </div>
                                     <div class="stat-bar" aria-hidden="true"><div class="stat-fill" style="--v:${value}%"></div></div>
@@ -246,6 +262,14 @@ class HeroDetail {
                     </div>
                 </div>
                 <p class="threat-line threat-${threat.key}">${threatText}</p>
+                <details class="stats-table">
+                    <summary>Tableau des valeurs exactes</summary>
+                    <table>
+                        <caption class="visually-hidden">Statistiques de ${esc(hero.name)}, rang parmi ${all.length} dossiers et moyenne de ${esc(groupLabel)}</caption>
+                        <thead><tr><th scope="col">Statistique</th><th scope="col">Valeur</th><th scope="col">Rang</th><th scope="col">Moyenne</th></tr></thead>
+                        <tbody>${STAT_KEYS.map(key => `<tr><th scope="row">${STAT_LABELS[key]}</th><td>${ranks[key].value}</td><td>${ranks[key].rank} sur ${ranks[key].total}</td><td>${average[key]}</td></tr>`).join('')}</tbody>
+                    </table>
+                </details>
             </section>`;
     }
 
@@ -348,6 +372,13 @@ class HeroDetail {
 
         this.bindInfoTabs(appElement);
         this.playIntro(appElement);
+        mountRadarInteractions(appElement.querySelector('.radar-wrap'));
+        // Radar et barres s'animent une fois, à l'entrée dans le viewport (état final direct hors mode complet)
+        const stats = appElement.querySelector('.hero-stats');
+        if (stats && isMotionFull()) {
+            stats.classList.add('anim-wait');
+            this.stopView = onceInView(stats, () => stats.classList.remove('anim-wait'), { threshold: 0.15 });
+        }
 
         const host = appElement.querySelector('.scene-host');
         mountHeroScene(this.hero, host);
@@ -358,6 +389,7 @@ class HeroDetail {
     }
 
     destroy() {
+        this.stopView?.();
         unmountScene();
         this.stopStorm?.();
         this.stopReveal?.();
@@ -488,6 +520,19 @@ class HeroDetail {
     }
 
     // Liste en étiquettes ; les noms connus de la base deviennent des liens
+    // Équipe partagée par au moins deux dossiers : le chip mène à la liste de ses membres
+    teamBlock(items) {
+        if (!items.length) return '';
+        return `
+            <h3 class="info-subtitle">Équipes et groupes</h3>
+            <ul class="chip-list">${items.map(item => {
+                const size = teamSize(item);
+                return size >= 2
+                    ? `<li class="chip"><a class="dossier-link" href="#/heroes?universe=all&team=${encodeURIComponent(item)}" title="${size} dossiers">${esc(item)}</a></li>`
+                    : `<li class="chip">${linkifyHeroes(item, { excludeId: this.hero.id })}</li>`;
+            }).join('')}</ul>`;
+    }
+
     chipBlock(title, items) {
         if (!items.length) return '';
         return `
@@ -507,7 +552,25 @@ class HeroDetail {
         ]);
         return this.infoSection('biography-section', 'Identité', `
             ${rows ? `<dl class="info-rows">${rows}</dl>` : ''}
+            ${this.renderAppearanceTrace(b.firstAppearance)}
             ${this.chipBlock('Surnoms', (hero.aliases || []).filter(hasValue))}`);
+    }
+
+    // Ligne de temps réduite : seule la décennie de la première apparition, quand le champ donne une année
+    renderAppearanceTrace(text) {
+        const a = parseAppearance(text);
+        if (!a.raw) return '';
+        const summary = a.year
+            ? `Première apparition en ${a.year}${a.issue ? `, parution n° ${a.issue}` : ''}.`
+            : 'Date inconnue : le champ ne mentionne pas d\'année.';
+        return `
+            <div class="appearance-trace">
+                <h3 class="info-subtitle">Trace d'apparition</h3>
+                <p class="trace-summary">${esc(summary)}</p>
+                <ol class="trace-timeline" aria-hidden="true">
+                    ${TIMELINE_DECADES.map(d => `<li${a.decade === d ? ' class="is-here"' : ''}><span>${d}</span></li>`).join('')}
+                </ol>
+            </div>`;
     }
 
     renderWorkSection(w) {
@@ -518,7 +581,7 @@ class HeroDetail {
 
     renderConnectionsSection(c) {
         return this.infoSection('connections-section', 'Entourage', `
-            ${this.chipBlock('Équipes et groupes', splitList(c.groupAffiliation))}
+            ${this.teamBlock(splitList(c.groupAffiliation))}
             ${this.chipBlock('Famille et proches', splitList(c.relatives))}`);
     }
 }

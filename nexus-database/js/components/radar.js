@@ -21,7 +21,9 @@ function ring(value) {
 }
 
 // series : [{ stats, color, label }]
-export function renderRadar(series, { showValues = series.length === 1, className = '' } = {}) {
+// interactive : axes focalisables (valeur et rang dans le nom accessible), infobulle décrite par #radar-tip.
+// ranks : { clé: { value, rank, total } } ; average : statistiques moyennes tracées en pointillé.
+export function renderRadar(series, { showValues = series.length === 1, className = '', interactive = false, ranks = null, average = null } = {}) {
     const grid = [25, 50, 75, 100].map(v => `<polygon class="radar-ring" points="${ring(v)}"/>`).join('');
     const axes = STAT_KEYS.map((_, i) => {
         const [x, y] = point(i, 100);
@@ -47,11 +49,34 @@ export function renderRadar(series, { showValues = series.length === 1, classNam
             </g>`;
     }).join('');
 
+    const avg = average ? `
+            <g class="radar-series radar-average" style="--series-color:var(--text-muted)" hidden>
+                <polygon class="radar-shape" points="${STAT_KEYS.map((key, i) => fmt(point(i, average[key] || 0))).join(' ')}"/>
+            </g>` : '';
+
+    const hits = interactive ? STAT_KEYS.map((key, i) => {
+        const [x, y] = point(i, 100);
+        const [vx, vy] = point(i, series[0]?.stats?.[key] || 0);
+        const info = ranks?.[key];
+        const label = `${STAT_LABELS[key]} ${info?.value ?? 0} sur 100${info ? `, rang ${info.rank} sur ${info.total}` : ''}`;
+        return `
+            <g class="radar-hit" role="img" tabindex="${i === 0 ? 0 : -1}" data-axis="${key}" data-x="${vx.toFixed(1)}" data-y="${vy.toFixed(1)}"
+               aria-label="${label}" aria-describedby="radar-tip">
+                <line class="radar-hit-line" x1="${CENTER}" y1="${CENTER}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>
+                <circle class="radar-hit-dot" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="9"/>
+            </g>`;
+    }).join('') : '';
+
+    const attrs = interactive
+        ? 'role="group" aria-label="Radar des statistiques : flèches gauche et droite pour passer d\'un axe à l\'autre"'
+        : 'aria-hidden="true"';
     return `
-        <svg class="radar ${className}" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" aria-hidden="true" focusable="false">
+        <svg class="radar ${className}${interactive ? ' radar-interactive' : ''}" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}" ${attrs} focusable="false">
             <g class="radar-grid">${grid}${axes}</g>
+            ${avg}
             ${shapes}
             ${labels}
+            ${hits}
         </svg>`;
 }
 

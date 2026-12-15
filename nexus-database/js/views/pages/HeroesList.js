@@ -12,6 +12,9 @@ import { playUniverseIntro } from '../../components/universeIntro.js';
 import { mountStorm } from '../../components/storm.js';
 import { revealOnScroll } from '../../components/reveal.js';
 import { isMotionFull } from '../../services/prefs.js';
+import { parseAdvanced, applyAdvanced, isPowerFiltered, distinctValues, THREAT_OPTIONS, POWER_MAX } from '../../services/catalogFilters.js';
+import { groupTokens, teamToken } from '../../services/linker.js';
+import { spinRoulette } from '../../components/roulette.js';
 
 const esc = Utils.escapeHtml;
 
@@ -40,6 +43,10 @@ class HeroesList {
             alignment: ALIGNMENT_OPTIONS[params.alignment] ? params.alignment : '',
             gender: GENDER_OPTIONS[params.gender] ? params.gender : ''
         };
+        const all = HeroProvider.getAllHeroes();
+        this.publisherList = distinctValues(all, h => h.publisher);
+        this.raceList = distinctValues(all, h => h.appearance?.race);
+        this.adv = parseAdvanced(params, { publishers: this.publisherList, races: this.raceList });
         const defaultSort = this.isSearch ? 'relevance' : 'name';
         const validSort = SORTS[params.sort] || (params.sort === 'relevance' && this.isSearch);
         this.sort = validSort ? params.sort : defaultSort;
@@ -70,6 +77,7 @@ class HeroesList {
         const { alignment, gender } = this.filters;
         if (alignment) heroes = heroes.filter(h => alignmentKey(h.biography?.alignment) === alignment);
         if (gender) heroes = heroes.filter(h => genderKey(h) === gender);
+        heroes = applyAdvanced(heroes, this.adv, { teamTokens: groupTokens, teamToken });
         // Compteurs des boutons d'univers : calculés avant le filtre d'univers
         this.universeCounts = Object.fromEntries(
             Object.keys(UNIVERSES).map(key => [key, heroes.filter(h => inUniverse(h, key)).length]));
@@ -84,6 +92,7 @@ class HeroesList {
             q: this.isSearch ? this.query : '',
             universe: this.universe,
             ...this.filters,
+            ...this.adv,
             sort: this.sort,
             page: this.page,
             from: this.from,
@@ -95,9 +104,11 @@ class HeroesList {
         // « Tous » explicite quand un univers est retenu, sinon il serait réappliqué
         if (state.universe) params.set('universe', state.universe);
         else if (!this.isSearch && storedUniverse()) params.set('universe', 'all');
-        ['alignment', 'gender'].forEach(key => {
+        ['alignment', 'gender', 'editor', 'threat', 'race', 'team'].forEach(key => {
             if (state[key]) params.set(key, state[key]);
         });
+        if (state.min > 0) params.set('min', state.min);
+        if (state.max < POWER_MAX) params.set('max', state.max);
         if (state.sort && state.sort !== defaultSort) params.set('sort', state.sort);
         if (state.page > 1) params.set('page', state.page);
         if (state.from && state.from !== state.page) params.set('from', state.from);
@@ -106,11 +117,13 @@ class HeroesList {
     }
 
     hasFilters() {
-        return Object.values(this.filters).some(Boolean);
+        return Object.values(this.filters).some(Boolean)
+            || Boolean(this.adv.editor || this.adv.threat || this.adv.race || this.adv.team)
+            || isPowerFiltered(this.adv);
     }
 
     resetUrl() {
-        return this.buildUrl({ alignment: '', gender: '', page: 1, from: 1 });
+        return this.buildUrl({ alignment: '', gender: '', editor: '', threat: '', race: '', team: '', min: 0, max: POWER_MAX, page: 1, from: 1 });
     }
 
     renderSelect(id, label, current, options, allLabel) {
@@ -143,23 +156,50 @@ class HeroesList {
             ...(this.isSearch ? { relevance: 'Pertinence' } : {}),
             ...Object.fromEntries(Object.entries(SORTS).map(([key, def]) => [key, def.label]))
         };
-        const chips = [
-            ['alignment', 'Alignement', ALIGNMENT_OPTIONS],
-            ['gender', 'Genre', GENDER_OPTIONS]
-        ].filter(([key]) => this.filters[key]).map(([key, label, options]) => {
-            const value = options[this.filters[key]] || this.filters[key];
-            return `<li><a class="filter-chip" href="${esc(this.buildUrl({ [key]: '', page: 1, from: 1 }))}">${esc(label)} : ${esc(value)}<span aria-hidden="true"> ✕</span><span class="visually-hidden"> (retirer le filtre)</span></a></li>`;
-        });
+        const active = [
+            ['alignment', 'Alignement', ALIGNMENT_OPTIONS[this.filters.alignment]],
+            ['gender', 'Genre', GENDER_OPTIONS[this.filters.gender]],
+            ['editor', 'Éditeur', this.adv.editor],
+            ['threat', 'Menace', THREAT_OPTIONS[this.adv.threat]],
+            ['race', 'Espèce', this.adv.race],
+            ['team', 'Équipe', this.adv.team]
+        ].filter(([, , value]) => value);
+        const chips = active.map(([key, label, value]) =>
+            `<li><a class="filter-chip" href="${esc(this.buildUrl({ [key]: '', page: 1, from: 1 }))}">${esc(label)} : ${esc(value)}<span aria-hidden="true"> ✕</span><span class="visually-hidden"> (retirer le filtre)</span></a></li>`);
+        if (isPowerFiltered(this.adv)) {
+            chips.push(`<li><a class="filter-chip" href="${esc(this.buildUrl({ min: 0, max: POWER_MAX, page: 1, from: 1 }))}">Puissance : ${this.adv.min}–${this.adv.max}<span aria-hidden="true"> ✕</span><span class="visually-hidden"> (retirer le filtre)</span></a></li>`);
+        }
+        if (chips.length > 1) {
+            chips.push(`<li><a class="filter-chip filter-clear" href="${esc(this.resetUrl())}">Tout effacer</a></li>`);
+        }
         return `
             <div class="filters-bar">
                 <button type="button" class="btn filters-open" aria-haspopup="dialog">Filtres et tri${chips.length ? ` <span class="filters-badge">${chips.length}</span>` : ''}</button>
                 ${chips.length ? `<ul class="filter-chips" aria-label="Filtres actifs">${chips.join('')}</ul>` : ''}
+                <button type="button" class="btn btn-small random-hero" data-random>Héros aléatoire</button>
             </div>
             <dialog class="filters-sheet" aria-label="Filtres et tri">
             <form class="filters" aria-label="Filtres et tri">
                 ${this.renderSelect('filter-alignment', 'Alignement', this.filters.alignment, ALIGNMENT_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-gender', 'Genre', this.filters.gender, GENDER_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-sort', 'Trier par', this.sort, sorts, '')}
+ <details class="filters-advanced"${this.advancedOpen() ? ' open' : ''}>
+                    <summary>Filtres avancés</summary>
+                    <div class="filters-advanced-grid">
+                        ${this.renderSelect('filter-editor', 'Éditeur', this.adv.editor, Object.fromEntries(this.publisherList.map(p => [p, p])), 'Tous')}
+                        ${this.renderSelect('filter-threat', 'Menace', this.adv.threat, THREAT_OPTIONS, 'Toutes')}
+                        ${this.renderSelect('filter-race', 'Espèce', this.adv.race, Object.fromEntries(this.raceList.map(r => [r, r])), 'Toutes')}
+                        <div class="filter-field filter-range">
+                            <span id="power-label">Puissance totale : <output id="power-output">${this.adv.min} à ${this.adv.max}</output> sur ${POWER_MAX}</span>
+                            <div class="range-pair" role="group" aria-labelledby="power-label">
+                                <label class="visually-hidden" for="filter-min">Puissance minimale</label>
+                                <input type="range" id="filter-min" data-filter="min" min="0" max="${POWER_MAX}" step="10" value="${this.adv.min}">
+                                <label class="visually-hidden" for="filter-max">Puissance maximale</label>
+                                <input type="range" id="filter-max" data-filter="max" min="0" max="${POWER_MAX}" step="10" value="${this.adv.max}">
+                            </div>
+                        </div>
+                    </div>
+                </details>
                 <div class="density-switch" role="group" aria-label="Affichage des cartes">
                     <button type="button" class="density-btn" data-density="grid" aria-pressed="true" title="Grandes cartes">▦<span class="visually-hidden"> Grille</span></button>
                     <button type="button" class="density-btn" data-density="compact" aria-pressed="false" title="Cartes compactes">▤<span class="visually-hidden"> Compact</span></button>
@@ -168,6 +208,10 @@ class HeroesList {
                 <button type="button" class="btn btn-primary filters-close">Fermer</button>
             </form>
             </dialog>`;
+    }
+
+    advancedOpen() {
+        return Boolean(this.adv.editor || this.adv.threat || this.adv.race) || isPowerFiltered(this.adv);
     }
 
     countText() {
@@ -251,23 +295,10 @@ class HeroesList {
         return `<button type="button" class="btn btn-primary load-more">Charger plus <span class="load-more-count">(${Math.min(this.pageSize, remaining)} sur ${remaining} restants)</span></button>`;
     }
 
+    // Une seule pagination (« Charger plus ») ; arrivé en milieu de liste, un lien rend les pages précédentes
     renderPagination() {
-        if (this.totalPages <= 1) return '';
-        const first = this.from;
-        const last = this.page;
-        const label = first === last ? `Page ${last} / ${this.totalPages}` : `Pages ${first}–${last} / ${this.totalPages}`;
-        return `
-            <nav class="pagination" aria-label="Pagination">
-                ${first > 1 ? `
-                    <a href="${esc(this.buildUrl({ page: 1, from: 1 }))}" class="btn-page">« Première</a>
-                    <a href="${esc(this.buildUrl({ page: first - 1, from: first - 1 }))}" class="btn-page" rel="prev">‹ Précédent</a>
-                ` : ''}
-                <span class="page-info">${label}</span>
-                ${last < this.totalPages ? `
-                    <a href="${esc(this.buildUrl({ page: last + 1, from: last + 1 }))}" class="btn-page" rel="next">Suivant ›</a>
-                    <a href="${esc(this.buildUrl({ page: this.totalPages, from: this.totalPages }))}" class="btn-page">Dernière »</a>
-                ` : ''}
-            </nav>`;
+        if (this.from <= 1) return '';
+        return `<a class="btn-page" href="${esc(this.buildUrl({ page: this.page, from: this.from - 1 }))}" rel="prev">‹ Charger les dossiers précédents</a>`;
     }
 
     afterRender() {
@@ -280,6 +311,23 @@ class HeroesList {
                 const key = select.dataset.filter;
                 window.location.hash = this.buildUrl({ [key]: select.value, page: 1, from: 1 });
             });
+        });
+        appElement.querySelectorAll('.filters input[type="range"]').forEach(input => {
+            const output = appElement.querySelector('#power-output');
+            input.addEventListener('input', () => {
+                const lo = Math.min(Number(appElement.querySelector('#filter-min').value), Number(appElement.querySelector('#filter-max').value));
+                const hi = Math.max(Number(appElement.querySelector('#filter-min').value), Number(appElement.querySelector('#filter-max').value));
+                if (output) output.textContent = `${lo} à ${hi}`;
+            });
+            input.addEventListener('change', () => {
+                const a = Number(appElement.querySelector('#filter-min').value);
+                const b = Number(appElement.querySelector('#filter-max').value);
+                window.location.hash = this.buildUrl({ min: Math.min(a, b), max: Math.max(a, b), page: 1, from: 1 });
+            });
+        });
+        appElement.querySelector('[data-random]')?.addEventListener('click', (e) => {
+            if (!this.results.length) { announce('Aucun héros à tirer avec ces filtres.'); return; }
+            spinRoulette(this.results, e.currentTarget);
         });
         appElement.querySelector('.filters')?.addEventListener('submit', e => e.preventDefault());
         this.bindFilterSheet(appElement);

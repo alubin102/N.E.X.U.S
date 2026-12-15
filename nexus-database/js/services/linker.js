@@ -70,19 +70,36 @@ export function linkifyHeroes(text, { excludeId = null } = {}) {
     return html + esc(text.slice(last));
 }
 
-// Groupes d'affiliation normalisés (« formerly X-Men » → « x-men »)
+// Une équipe normalisée (« formerly X-Men » → « x-men »)
+export function teamToken(part) {
+    return Utils.normalizeText(part)
+        .replace(/\([^)]*\)/g, '')
+        .replace(/\b(formerly|former|member of|leader of|currently|ally of|partner of|the|of|and|a|an)\b/g, ' ')
+        .replace(/[^a-z0-9-' ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+// Groupes d'affiliation normalisés
 export function groupTokens(hero) {
     const raw = hero?.connections?.groupAffiliation || '';
     return new Set(
         raw.split(/[,;]/)
-            .map(part => Utils.normalizeText(part)
-                .replace(/\([^)]*\)/g, '')
-                .replace(/\b(formerly|former|member of|leader of|currently|ally of|partner of|the|of|and|a|an)\b/g, ' ')
-                .replace(/[^a-z0-9-' ]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim())
+            .map(teamToken)
             .filter(token => token.length >= 3 && token !== 'none')
     );
+}
+
+// Nombre de dossiers de la base qui portent cette équipe
+let teamCounts = null;
+export function teamSize(text) {
+    const heroes = HeroProvider.getAllHeroes();
+    if (!teamCounts || teamCounts.size !== heroes.length) {
+        const counts = new Map();
+        heroes.forEach(h => groupTokens(h).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+        teamCounts = { size: heroes.length, counts };
+    }
+    return teamCounts.counts.get(teamToken(text)) || 0;
 }
 
 // Dossiers liés : même groupe d'abord, puis même univers (scène), même éditeur,
