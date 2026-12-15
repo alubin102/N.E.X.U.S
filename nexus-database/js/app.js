@@ -1,3 +1,4 @@
+import { installImageFallback } from './services/ImageLoader.js';
 import HeroProvider from './services/HeroProvider.js';
 import Utils from './services/Utils.js';
 import CONFIG from './config.js';
@@ -32,9 +33,14 @@ function ensureDataLoaded() {
     if (!dataLoadingPromise) {
         dataLoadingPromise = (async () => {
             const heroes = await HeroProvider.loadHeroes();
+            if (!heroes.length) throw new Error('Aucun dossier chargé');
             HeroProvider.loadRatings();
             return heroes;
-        })();
+        })().catch((error) => {
+            // L'échec n'est pas mémorisé : « Réessayer » relance le chargement
+            dataLoadingPromise = null;
+            throw error;
+        });
     }
     return dataLoadingPromise;
 }
@@ -320,7 +326,7 @@ async function start() {
     document.documentElement.style.overflow = 'hidden';
     try {
         await Promise.all([
-            runLoader({ dataReady: ensureDataLoaded() }),
+            runLoader({ dataReady: initialData }),
             router.route()
         ]);
     } finally {
@@ -330,9 +336,11 @@ async function start() {
 
 // Préférences (animation, thème) posées avant tout affichage
 applyPrefs();
+installImageFallback();
 
 // Les données sont demandées dès l'exécution du script, en parallèle du reste
-ensureDataLoaded();
+// Un échec ici ne bloque pas le démarrage : le routeur affiche la vue « Réessayer »
+const initialData = ensureDataLoaded().catch(() => null);
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

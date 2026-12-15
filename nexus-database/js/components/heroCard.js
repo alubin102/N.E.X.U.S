@@ -15,7 +15,8 @@ const esc = Utils.escapeHtml;
 export function favoriteLabels(hero, isFavorite) {
     const name = hero?.name || 'ce héros';
     return {
-        label: isFavorite ? `Retirer ${name} des favoris` : `Ajouter ${name} aux favoris`,
+        // Le nom accessible commence par le texte visible du bouton (WCAG 2.5.3)
+        label: `${isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${name}`,
         short: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'
     };
 }

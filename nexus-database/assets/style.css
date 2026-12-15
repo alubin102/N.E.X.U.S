@@ -75,7 +75,7 @@ a {
 
 .brand-logo {
     display: block;
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2rem, 2.8vw, 2.8rem);
     letter-spacing: 0.28em;
     color: var(--accent);
@@ -204,7 +204,7 @@ section {
 }
 
 .home-hero h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(1.6rem, 3vw, 2.3rem);
     letter-spacing: 0.08em;
     color: var(--text-main);
@@ -338,7 +338,7 @@ section {
 
 .section-header h1,
 .favorites-section h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     letter-spacing: 0.1em;
     font-size: clamp(1.6rem, 2.8vw, 2rem);
     color: var(--text-main);
@@ -436,7 +436,7 @@ section {
 
 .hero-card-body h3,
 .hero-name {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.2rem;
     letter-spacing: 0.08em;
     line-height: 1.1;
@@ -598,7 +598,7 @@ section {
 }
 
 .hero-detail-content h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     letter-spacing: 0.1em;
     font-size: clamp(2rem, 3.5vw, 3rem);
     text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.2);
@@ -839,7 +839,7 @@ section {
 }
 
 .error-code {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(4rem, 11vw, 7rem);
     line-height: 0.9;
     color: #ff6b6b;
@@ -848,7 +848,7 @@ section {
 }
 
 .error-container h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(1.5rem, 3.4vw, 2.2rem);
     letter-spacing: 0.08em;
     margin: 0.6rem 0;
@@ -1125,7 +1125,7 @@ section {
 }
 
 .info-section h2 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.1rem;
     letter-spacing: 0.1em;
     color: var(--accent);
@@ -2083,7 +2083,7 @@ html[data-motion="reduced"] .skeleton-line {
     padding: 0.15rem 0.8rem 0;
     border: 4px double #ff6b6b;
     color: #ff6b6b;
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(1.6rem, 3.2vw, 2.6rem);
     letter-spacing: 0.16em;
     line-height: 1.1;
@@ -2180,7 +2180,7 @@ html[data-motion="reduced"] .skeleton-line {
 }
 
 .dossier-identity h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2.4rem, 5vw, 3.8rem);
     letter-spacing: 0.08em;
     line-height: 1;
@@ -2417,7 +2417,7 @@ html[data-motion="reduced"] .skeleton-line {
 }
 
 .related-name {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.05rem;
     letter-spacing: 0.06em;
     line-height: 1.1;
@@ -2667,7 +2667,7 @@ html[data-scenes="off"] .card-scene {
 }
 
 .console-header h2 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.5rem;
     letter-spacing: 0.14em;
     color: var(--accent);
@@ -3051,7 +3051,7 @@ html[data-alert="red"] {
 }
 
 .red-alert-band strong {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2.4rem, 8vw, 5rem);
     letter-spacing: 0.3em;
     line-height: 1;
@@ -3109,7 +3109,7 @@ html:not([data-motion="full"]) .red-alert {
 
 .panel-title {
     margin-bottom: 0.9rem;
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.3rem;
     font-weight: 400;
     letter-spacing: 0.12em;
@@ -3356,7 +3356,7 @@ html:not([data-motion="full"]) .feed-clone {
 }
 
 .agent-name {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.5rem;
     letter-spacing: 0.08em;
     line-height: 1;
@@ -3546,7 +3546,7 @@ html:not([data-motion="full"]) .hud-dot {
 }
 
 .versus-header h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(1.7rem, 4vw, 2.8rem);
     letter-spacing: 0.06em;
     line-height: 1.05;
@@ -3645,7 +3645,7 @@ html:not([data-motion="full"]) .hud-dot {
 }
 
 .versus-name {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(1.5rem, 3vw, 2.2rem);
     font-weight: 400;
     letter-spacing: 0.06em;
@@ -3673,7 +3673,7 @@ html:not([data-motion="full"]) .hud-dot {
     width: 150px;
     aspect-ratio: 3 / 4;
     border: 2px dashed var(--side-color);
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 4rem;
     color: var(--side-color);
 }
@@ -3697,7 +3697,7 @@ html:not([data-motion="full"]) .hud-dot {
     padding: 0.3rem 0.7rem;
     background: #04090e;
     border: 2px solid #fff;
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 2rem;
     letter-spacing: 0.1em;
     line-height: 1;
@@ -3750,7 +3750,7 @@ html[data-motion="full"] .versus-b .versus-fighter { animation: enter-right 0.6s
     display: flex;
     align-items: baseline;
     gap: 0.8rem;
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2.2rem, 6vw, 3.4rem);
     line-height: 1;
 }
@@ -4011,7 +4011,7 @@ html[data-network="offline"] .hud-dot {
 }
 
 .home-title {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(3rem, 9vw, 6rem);
     letter-spacing: 0.12em;
     line-height: 1;
@@ -4163,7 +4163,7 @@ html[data-motion="full"] .universe-tile:hover::before {
 }
 
 .daily-hero h3 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.8rem;
     letter-spacing: 0.06em;
     line-height: 1.1;
@@ -4206,7 +4206,7 @@ html[data-motion="full"] .universe-tile:hover::before {
 }
 
 .daily-vs {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 1.6rem;
     color: var(--accent);
 }
@@ -4265,7 +4265,7 @@ html[data-motion="full"] .universe-tile:hover::before {
 }
 
 .universe-banner h1 {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2rem, 4.5vw, 3.2rem);
     letter-spacing: 0.1em;
     line-height: 1;
@@ -4358,6 +4358,10 @@ html[data-motion="full"] .universe-tile:hover::before {
     font-family: var(--font-mono);
     font-size: 0.72rem;
     opacity: 0.75;
+}
+
+.universe-chip[aria-current="true"] .universe-count {
+    opacity: 1;
 }
 
 /* ── Fiche : informations lisibles ── */
@@ -4474,7 +4478,7 @@ html[data-motion="full"] .universe-tile:hover::before {
     --line-rgb: 255, 214, 190;
     --ink: #000;
     --caption: #ffd93d;
-    --font-title: 'Bangers', 'Bebas Neue', Impact, sans-serif;
+    --font-title: 'Bangers', 'Big Shoulders Display', Impact, sans-serif;
 }
 
 /* ── Fiche : Marvel, « planche qui claque » ── */
@@ -4788,7 +4792,7 @@ html[data-motion="full"] .hero-card.is-tilting:is(.theme-marvel, .theme-dc) {
     --line-rgb: 140, 180, 235;
     --spark: #bfe0ff;
     --panel: rgba(3, 9, 22, 0.92);
-    --font-title: 'Big Shoulders Display', 'Bebas Neue', Impact, sans-serif;
+    --font-title: 'Big Shoulders Display', 'Big Shoulders Display', Impact, sans-serif;
 }
 
 /* ── Pluie et foudre ── */
@@ -4991,7 +4995,7 @@ html[data-motion="full"] .hero-card.theme-dc:is(:hover, :focus-within) .hero-car
 }
 
 .tile-dc .tile-count {
-    font-family: 'Big Shoulders Display', 'Bebas Neue', sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: 2rem;
     font-weight: 900;
     line-height: 1;

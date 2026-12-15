@@ -62,7 +62,7 @@ const CSS = `
 }
 
 .nb-title {
-    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
     font-size: clamp(2.8rem, 7vw, 4rem);
     letter-spacing: 0.32em;
     color: var(--accent);

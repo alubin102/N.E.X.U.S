@@ -1,4 +1,4 @@
-import { NO_PHOTO } from '../components/noPhoto.js';
+import { noPhotoFor, NO_PHOTOS } from '../components/noPhoto.js';
 
 export function getImageUrl(url) {
     if (!url || !url.startsWith('https://www.superherodb.com/')) {
@@ -66,7 +66,7 @@ class ImageLoader {
 
     setFallbackImage(img) {
         // Image de secours locale (l'ancien service via.placeholder.com n'existe plus)
-        if (img.src !== NO_PHOTO) img.src = NO_PHOTO;
+        if (!Object.values(NO_PHOTOS).includes(img.src)) img.src = noPhotoFor(img);
         img.classList.remove('lazy-loading');
         img.classList.add('lazy-error');
     }
@@ -96,5 +96,16 @@ class ImageLoader {
 }
 
 const imageLoader = new ImageLoader();
+
+// Filet global : tout portrait (carte, fiche, alliés, Versus, recherche) qui échoue
+// reçoit l'avatar du thème, avec son alt inchangé.
+export function installImageFallback() {
+    document.addEventListener('error', (event) => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement) || img.classList.contains('lazy-error')) return;
+        if (!/^(\/api\/image|https?:)/.test(img.getAttribute('src') || '')) return;
+        imageLoader.setFallbackImage(img);
+    }, true);
+}
 
 export default imageLoader;

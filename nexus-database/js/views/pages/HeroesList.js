@@ -213,6 +213,7 @@ class HeroesList {
                         ? 'Élargissez les filtres ou relancez une recherche.'
                         : 'Vérifiez l\'orthographe : la recherche porte sur le nom, l\'alias et le nom complet.'}</p>
                     ${this.hasFilters() ? `<p><a class="link" href="${esc(this.resetUrl())}">Retirer les filtres</a></p>` : ''}
+                    ${this.isSearch ? '<p><a class="link" href="#/heroes?universe=all">Effacer la recherche et parcourir tout le catalogue</a></p>' : ''}
                 </div>`;
         } else {
             body = `

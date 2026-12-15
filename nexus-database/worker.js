@@ -186,7 +186,15 @@ export default {
       }
 
       if (!upstreamResponse.ok) {
-        return new Response('Image unavailable', { status: upstreamResponse.status });
+        // Les portraits absents le restent : le refus est mis en cache pour ne pas réinterroger l'amont
+        const missing = new Response('Image unavailable', {
+          status: upstreamResponse.status,
+          headers: { 'Cache-Control': 'public, max-age=3600' },
+        });
+        if (useCache && upstreamResponse.status === 404) {
+          ctx.waitUntil(caches.default.put(request, missing.clone()).catch(() => {}));
+        }
+        return missing;
       }
 
       const contentType = upstreamResponse.headers.get('Content-Type') || '';

@@ -102,12 +102,17 @@ export default class HeroProvider {
         const retries = CONFIG.api.requestRetries || 3;
         const heroes = new Array(maxHeroId);
         let nextId = 1;
+        let succeeded = 0;
+        let failed = 0;
 
+        // API injoignable : si toute la première vague échoue, inutile d'insister sur 731 fiches
         const fetchNextHeroes = async () => {
-            while (nextId <= maxHeroId) {
+            while (nextId <= maxHeroId && !(succeeded === 0 && failed >= batchSize)) {
                 const id = nextId;
                 nextId += 1;
                 heroes[id - 1] = await HeroProvider.fetchHeroById(id, retries);
+                if (heroes[id - 1]) succeeded += 1;
+                else failed += 1;
             }
         };
 

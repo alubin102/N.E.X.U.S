@@ -1,4 +1,6 @@
 import Utils from './services/Utils.js';
+import DataError from './views/pages/DataError.js';
+import { announce } from './components/toast.js';
 
 const LAST_LIST_KEY = 'nexus_last_list';
 const DEFAULT_TITLE = 'N.E.X.U.S. · Base de données des super-héros';
@@ -117,7 +119,13 @@ export default class Router {
                 this.appElement.innerHTML = View.skeleton(params);
                 this.appElement.setAttribute('aria-busy', 'true');
             }
-            await ready;
+            try {
+                await ready;
+            } catch {
+                this.appElement.removeAttribute('aria-busy');
+                if (currentNavigation === this.navigationId) this.showDataError();
+                return;
+            }
             this.appElement.removeAttribute('aria-busy');
         }
 
@@ -162,6 +170,7 @@ export default class Router {
 
         if (!this.firstRender) {
             this.focusTitle();
+            announce(document.title);
         }
         this.firstRender = false;
     }
@@ -199,6 +208,17 @@ export default class Router {
         this.appElement.classList.remove('page-enter');
         void this.appElement.offsetWidth;
         this.appElement.classList.add('page-enter');
+    }
+
+    // Chargement des données impossible : vue dédiée avec « Réessayer », focus sur le titre
+    showDataError() {
+        const view = new DataError();
+        this.appElement.innerHTML = view.render();
+        document.title = `${view.title} · N.E.X.U.S.`;
+        this.appElement.querySelector('[data-retry]')?.addEventListener('click', () => this.route(), { once: true });
+        this.focusTitle();
+        announce(view.title);
+        this.firstRender = false;
     }
 
     // Déplace le focus sur le titre de la vue pour les lecteurs d'écran et le clavier
