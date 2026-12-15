@@ -13,7 +13,9 @@ const DEFAULTS = {
     universe: ''           // '' | marvel-dc | marvel | dc (filtre de la liste)
 };
 
-const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const reducedQuery = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false };
 const listeners = new Set();
 let prefs = load();
 

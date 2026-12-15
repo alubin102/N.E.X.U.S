@@ -1,3 +1,4 @@
+import { raf } from '../services/motion.js';
 // Orage DC : pluie et foudre dessinées sur un canvas posé par-dessus un décor fixe.
 // La boucle ne tourne que si l'hôte est visible et l'animation en niveau « complet ».
 const isMotionFull = () => document.documentElement.dataset.motion === 'full';
@@ -67,7 +68,7 @@ export function mountStorm(host, { density = 1, lightning = true } = {}) {
     let strikeAt = 0;
     let nextStrike = 0;
     let last = 0;
-    let frame = 0;
+    let stopLoop = null;
     let visible = false;
 
     const resize = () => {
@@ -89,7 +90,6 @@ export function mountStorm(host, { density = 1, lightning = true } = {}) {
     };
 
     const draw = (now) => {
-        frame = requestAnimationFrame(draw);
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         ctx.clearRect(0, 0, width, height);
@@ -119,22 +119,22 @@ export function mountStorm(host, { density = 1, lightning = true } = {}) {
 
     const sync = () => {
         const run = visible && isMotionFull() && !document.hidden && canvas.isConnected;
-        if (run && !frame) {
+        if (run && !stopLoop) {
             resize();
             last = performance.now();
             nextStrike = last + FIRST_STRIKE;
             strikeAt = -FLASH;
-            frame = requestAnimationFrame(draw);
-        } else if (!run && frame) {
-            cancelAnimationFrame(frame);
-            frame = 0;
+            stopLoop = raf(draw);
+        } else if (!run && stopLoop) {
+            stopLoop();
+            stopLoop = null;
             ctx.clearRect(0, 0, width, height);
         }
     };
 
     const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
     seen.observe(canvas);
-    const sized = new ResizeObserver(() => { if (frame) resize(); });
+    const sized = new ResizeObserver(() => { if (stopLoop) resize(); });
     sized.observe(canvas);
     const motion = new MutationObserver(sync);
     motion.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });

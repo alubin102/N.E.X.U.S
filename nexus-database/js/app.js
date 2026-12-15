@@ -287,7 +287,10 @@ async function start() {
             if (!firstRender) play(request.resource === 'hero' ? 'open' : 'nav');
             updateNavigation(request);
             syncSearchInput(request);
-            document.documentElement.dataset.universe = universeOf(view);
+            const root = document.documentElement;
+            root.dataset.universe = universeOf(view);
+            // Après le premier rendu seulement : le morphing des couleurs ne joue pas au chargement
+            if (firstRender) requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
             if (request.resource !== 'heroes' && request.resource !== 'search') HeroesList.lastWasList = false;
         }
     });

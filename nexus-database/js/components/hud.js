@@ -1,4 +1,4 @@
-import { isMotionFull } from '../services/prefs.js';
+import { isFull as isMotionFull, raf } from '../services/motion.js';
 
 // Habillage tête haute : cadres d'angle, coordonnées qui défilent, « LIAISON SAT »
 // et horloge. Purement décoratif (aria-hidden) ; une seule minuterie met aussi à
@@ -46,7 +46,6 @@ export function mountHud() {
     let lastCoords = 0;
 
     const tick = (now) => {
-        requestAnimationFrame(tick);
         if (document.hidden) return;
         if (now - lastClock >= 1000) {
             lastClock = now;
@@ -70,5 +69,5 @@ export function mountHud() {
             coordsEl.textContent = `${dms(coords.lat, 'N', 'S')} ${dms(coords.lon, 'E', 'O')}`;
         }
     };
-    requestAnimationFrame(tick);
+    raf(tick);
 }

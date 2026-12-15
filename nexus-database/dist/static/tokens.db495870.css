@@ -1,0 +1,151 @@
+/* ══════════════════ TOKENS : design system N.E.X.U.S. ══════════════════
+   Un seul point de bascule : html[data-universe="core" | "marvel" | "dc"].
+   Les couleurs sémantiques sont enregistrées avec @property : le navigateur
+   les interpole quand l'univers change. Les anciens noms (--bg-base,
+   --text-main, --bg-card…) restent des alias, le temps de la migration.
+   Le phosphore choisi dans la console (html[data-phosphor]) règle la palette
+   de l'univers « core » ; Marvel et DC imposent la leur. */
+
+@property --bg          { syntax: '<color>'; inherits: true; initial-value: #04090e; }
+@property --surface     { syntax: '<color>'; inherits: true; initial-value: #080f17; }
+@property --surface-2   { syntax: '<color>'; inherits: true; initial-value: #0c1620; }
+@property --text        { syntax: '<color>'; inherits: true; initial-value: #d8ecd0; }
+@property --text-muted  { syntax: '<color>'; inherits: true; initial-value: #8fb08c; }
+@property --accent      { syntax: '<color>'; inherits: true; initial-value: #7ccc5a; }
+@property --accent-2    { syntax: '<color>'; inherits: true; initial-value: #5adc9e; }
+@property --accent-fill { syntax: '<color>'; inherits: true; initial-value: #2f7d1a; }
+@property --accent-strong { syntax: '<color>'; inherits: true; initial-value: #5aaa38; }
+@property --on-accent   { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --focus       { syntax: '<color>'; inherits: true; initial-value: #b6f59c; }
+@property --accent-rgb  { syntax: '<number>#'; inherits: true; initial-value: 124, 204, 90; }
+@property --line-rgb    { syntax: '<number>#'; inherits: true; initial-value: 180, 210, 160; }
+
+:root {
+    /* Mouvement */
+    --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --ease-morph: cubic-bezier(0.6, 0, 0.2, 1);
+    --ease-snap: cubic-bezier(0.2, 1.4, 0.4, 1);
+    --ease-decel: cubic-bezier(0.1, 0.8, 0.2, 1);
+    --dur-1: 120ms; --dur-2: 220ms; --dur-3: 360ms; --dur-4: 600ms; --dur-5: 900ms;
+
+    /* Espacements */
+    --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+    --space-6: 1.5rem; --space-8: 2rem; --space-12: 3rem; --space-16: 4rem;
+
+    /* Palette de l'univers « core » (phosphore vert par défaut) */
+    --bg: #04090e;
+    --surface: #080f17;
+    --surface-2: #0c1620;
+    --text: #d8ecd0;
+    --text-muted: #8fb08c;
+    --accent: #7ccc5a;
+    --accent-2: #5adc9e;
+    --accent-fill: #2f7d1a;     /* fond de bouton plein, texte --on-accent */
+    --accent-strong: #5aaa38;
+    --on-accent: #ffffff;
+    --focus: #b6f59c;
+    --accent-rgb: 124, 204, 90;
+    --line-rgb: 180, 210, 160;
+
+    /* Alias des anciens noms */
+    --bg-base: var(--bg);
+    --bg-surface: var(--surface);
+    --bg-card: var(--surface-2);
+    --text-main: var(--text);
+    --accent-soft: rgba(var(--accent-rgb), 0.12);
+    --line: rgba(var(--line-rgb), 0.18);
+    --line-strong: rgba(var(--line-rgb), 0.48);
+    --glow-color: rgba(var(--accent-rgb), 0.25);
+    --glow: 0 0 14px var(--glow-color);
+
+    --ok: #5adc9e;
+    --warning: #d4c24a;
+    --danger: #e45f5f;
+    --threat-alpha: #7ccc5a;
+    --threat-beta: #d4c24a;
+    --threat-gamma: #ff9a3c;
+    --threat-omega: #ff5c5c;
+}
+
+/* ── Phosphores (console opérateur) ── */
+html[data-phosphor="amber"] {
+    --text: #f3e3c4;
+    --text-muted: #c7a874;
+    --accent: #f0b43c;
+    --accent-fill: #8a5a00;
+    --accent-strong: #c98f1f;
+    --focus: #ffd98a;
+    --accent-rgb: 240, 180, 60;
+    --line-rgb: 225, 195, 140;
+}
+
+html[data-phosphor="cyan"] {
+    --text: #d2eef2;
+    --text-muted: #86bcc4;
+    --accent: #4fd6e6;
+    --accent-fill: #0e6f7c;
+    --accent-strong: #26a9b8;
+    --focus: #a4f0f8;
+    --accent-rgb: 79, 214, 230;
+    --line-rgb: 160, 210, 220;
+}
+
+html[data-phosphor="red"] {
+    --text: #f4d8d4;
+    --text-muted: #d29a94;
+    --accent: #ff6b5c;
+    --accent-fill: #c4352a;
+    --accent-strong: #d9473a;
+    --focus: #ffb0a6;
+    --accent-rgb: 255, 107, 92;
+    --line-rgb: 230, 175, 165;
+}
+
+/* ── Marvel : pop-art éditorial ── */
+html[data-universe="marvel"] {
+    --bg: #0e0507;
+    --surface: #160a0d;
+    --surface-2: #1f0f13;
+    --text: #fbf6ee;
+    --text-muted: #d9cdc2;
+    --accent: #ff4b52;
+    --accent-2: #ffd93d;
+    --accent-fill: #d4141b;
+    --accent-strong: #ed1d24;
+    --on-accent: #ffffff;
+    --focus: #ffd93d;
+    --accent-rgb: 255, 75, 82;
+    --line-rgb: 255, 214, 190;
+    --glow-color: rgba(255, 75, 82, 0.35);
+}
+
+/* ── DC : néo-noir ── */
+html[data-universe="dc"] {
+    --bg: #02060d;
+    --surface: #070e1a;
+    --surface-2: #0c1626;
+    --text: #e6eefc;
+    --text-muted: #a7b8d4;
+    --accent: #4aa3ff;
+    --accent-2: #9fe8ff;
+    --accent-fill: #0a62c9;
+    --accent-strong: #0376f2;
+    --on-accent: #ffffff;
+    --focus: #9fe8ff;
+    --accent-rgb: 74, 163, 255;
+    --line-rgb: 130, 170, 230;
+    --glow-color: rgba(74, 163, 255, 0.3);
+    --scanline-alpha: 0.05;
+}
+
+/* ── Morphing : interpolation des couleurs au changement d'univers ──
+   Activé après le premier rendu (data-ready) pour ne pas animer le chargement. */
+html[data-ready][data-motion="full"] {
+    transition:
+        --bg 0.6s var(--ease-morph), --surface 0.6s var(--ease-morph), --surface-2 0.6s var(--ease-morph),
+        --text 0.6s var(--ease-morph), --text-muted 0.6s var(--ease-morph),
+        --accent 0.6s var(--ease-morph), --accent-2 0.6s var(--ease-morph),
+        --accent-fill 0.6s var(--ease-morph), --accent-strong 0.6s var(--ease-morph),
+        --focus 0.6s var(--ease-morph),
+        --accent-rgb 0.6s var(--ease-morph), --line-rgb 0.6s var(--ease-morph);
+}

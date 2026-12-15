@@ -1,4 +1,4 @@
-import { isMotionFull } from '../services/prefs.js';
+import { isFull as isMotionFull, raf } from '../services/motion.js';
 
 // Effets d'affichage réutilisables. Tous s'arrêtent net (valeur finale affichée)
 // quand l'animation n'est pas en niveau « complet ».
@@ -14,7 +14,7 @@ export function scrambleText(el, { duration = 700 } = {}) {
     el.setAttribute('aria-label', finalText);
     const start = performance.now();
     const step = (now) => {
-        if (!el.isConnected) return;
+        if (!el.isConnected) return false;
         const progress = Math.min(1, (now - start) / duration);
         const revealed = Math.floor(finalText.length * progress);
         let out = finalText.slice(0, revealed);
@@ -23,14 +23,13 @@ export function scrambleText(el, { duration = 700 } = {}) {
             out += ch === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
         }
         el.textContent = out;
-        if (progress < 1) {
-            requestAnimationFrame(step);
-        } else {
+        if (progress >= 1) {
             el.textContent = finalText;
             el.removeAttribute('aria-label');
+            return false;
         }
     };
-    requestAnimationFrame(step);
+    raf(step);
 }
 
 // Compteur qui défile jusqu'à sa valeur. Seul le premier nœud texte change :
@@ -43,11 +42,11 @@ export function countUp(el, { duration = 600, delay = 0 } = {}) {
     node.textContent = '0';
     const start = performance.now() + delay;
     const step = (now) => {
-        if (!el.isConnected) return;
+        if (!el.isConnected) return false;
         const progress = Math.max(0, Math.min(1, (now - start) / duration));
         const eased = 1 - (1 - progress) ** 3;
         node.textContent = String(Math.round(target * eased));
-        if (progress < 1) requestAnimationFrame(step);
+        if (progress >= 1) return false;
     };
-    requestAnimationFrame(step);
+    raf(step);
 }

@@ -14,9 +14,14 @@ if (!bundle) {
     throw new Error('Bundle main.[hash].js introuvable dans dist/static : lancer webpack --mode production avant.');
 }
 
-const css = readFileSync(path.join(root, 'assets/style.css'));
-const cssName = `style.${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`;
-writeFileSync(path.join(staticDir, cssName), css);
+const versionedCss = (name) => {
+    const content = readFileSync(path.join(root, `assets/${name}.css`));
+    const file = `${name}.${createHash('sha256').update(content).digest('hex').slice(0, 8)}.css`;
+    writeFileSync(path.join(staticDir, file), content);
+    return file;
+};
+const cssName = versionedCss('style');
+const tokensName = versionedCss('tokens');
 
 const replaceOnce = (html, from, to) => {
     if (html.split(from).length !== 2) {
@@ -26,6 +31,7 @@ const replaceOnce = (html, from, to) => {
 };
 
 let html = readFileSync(path.join(root, 'index.html'), 'utf8');
+html = replaceOnce(html, 'href="assets/tokens.css"', `href="static/${tokensName}"`);
 html = replaceOnce(html, 'href="assets/style.css"', `href="static/${cssName}"`);
 html = replaceOnce(html, 'src="./main.js"', `src="static/${bundle}"`);
 writeFileSync(path.join(dist, 'index.html'), html);

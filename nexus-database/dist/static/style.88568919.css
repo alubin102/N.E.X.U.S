@@ -5,66 +5,12 @@
 }
 
 :root {
-    --bg-base: #04090e;
-    --bg-surface: #080f17;
     --bg-surface-soft: rgba(8, 15, 23, 0.82);
-    --bg-card: #0c1620;
-    --line: rgba(var(--line-rgb), 0.18);
-    --line-strong: rgba(var(--line-rgb), 0.48);
-    --text-main: #d8ecd0;
-    --text-muted: #7a9e78;
-    --accent: #7ccc5a;
-    --accent-strong: #5aaa38;
-    --accent-soft: rgba(var(--accent-rgb), 0.12);
-    --ok: #5adc9e;
-    --warning: #d4c24a;
-    --danger: #e45f5f;
     --hero-gradient: linear-gradient(145deg, #0a1a10 0%, #060e09 60%, #040a06 100%);
     --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.7);
     --shadow-lift: 0 20px 50px rgba(0, 0, 0, 0.85);
-    --glow: 0 0 14px rgba(var(--accent-rgb), 0.25);
     --font-mono: 'JetBrains Mono', 'Courier New', monospace;
-    --threat-alpha: #7ccc5a;
-    --threat-beta: #d4c24a;
-    --threat-gamma: #ff9a3c;
-    --threat-omega: #ff5c5c;
-    --accent-rgb: 124, 204, 90;
-    --line-rgb: 180, 210, 160;
     --scanline-alpha: 0.11;
-}
-
-/* Phosphore choisi dans la console opérateur */
-html[data-phosphor="amber"] {
-    --text-main: #f3e3c4;
-    --text-muted: #b8996a;
-    --accent: #f0b43c;
-    --accent-strong: #c98f1f;
-    --accent-soft: rgba(240, 180, 60, 0.12);
-    --accent-rgb: 240, 180, 60;
-    --line-rgb: 225, 195, 140;
-    --glow: 0 0 14px rgba(240, 180, 60, 0.25);
-}
-
-html[data-phosphor="cyan"] {
-    --text-main: #d2eef2;
-    --text-muted: #74a9b1;
-    --accent: #4fd6e6;
-    --accent-strong: #26a9b8;
-    --accent-soft: rgba(79, 214, 230, 0.12);
-    --accent-rgb: 79, 214, 230;
-    --line-rgb: 160, 210, 220;
-    --glow: 0 0 14px rgba(79, 214, 230, 0.25);
-}
-
-html[data-phosphor="red"] {
-    --text-main: #f4d8d4;
-    --text-muted: #c28a84;
-    --accent: #ff6b5c;
-    --accent-strong: #d9473a;
-    --accent-soft: rgba(255, 107, 92, 0.12);
-    --accent-rgb: 255, 107, 92;
-    --line-rgb: 230, 175, 165;
-    --glow: 0 0 14px rgba(255, 107, 92, 0.25);
 }
 
 html,
@@ -2902,12 +2848,12 @@ div.console-group > label {
     50% { opacity: 0.25; box-shadow: 0 0 2px var(--accent); }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1199px), (max-height: 799px) {
     .hud { display: none; }
 }
 
 /* Laisse la place au HUD sous le pied de page */
-@media (min-width: 1001px) {
+@media (min-width: 1200px) and (min-height: 800px) {
     .site-footer { margin-bottom: 2.6rem; }
 }
 
@@ -4836,30 +4782,6 @@ html[data-motion="full"] .hero-card.is-tilting:is(.theme-marvel, .theme-dc) {
 /* ══════════════════ PHASE 11 : ORAGE SUR GOTHAM, ANIMATIONS ══════════════════ */
 
 /* ── Le menu et le fond prennent les couleurs de l'univers visité ── */
-html[data-universe="dc"] {
-    --bg-base: #02050d;
-    --text-main: #eaf4ff;
-    --text-muted: #93a9c8;
-    --accent: #4aa3ff;
-    --accent-strong: #0376f2;
-    --accent-rgb: 74, 163, 255;
-    --accent-soft: rgba(74, 163, 255, 0.12);
-    --line-rgb: 140, 180, 235;
-    --glow: 0 0 14px rgba(74, 163, 255, 0.3);
-    --scanline-alpha: 0.05;
-}
-
-html[data-universe="marvel"] {
-    --text-main: #fbf6ee;
-    --text-muted: #c4aaa4;
-    --accent: #ff4b52;
-    --accent-strong: #ed1d24;
-    --accent-rgb: 255, 75, 82;
-    --accent-soft: rgba(255, 75, 82, 0.12);
-    --line-rgb: 255, 190, 180;
-    --glow: 0 0 14px rgba(255, 75, 82, 0.3);
-}
-
 .theme-dc {
     --text-main: #eaf4ff;
     --text-muted: #93a9c8;
@@ -6058,5 +5980,72 @@ a, button, summary, label, select, input, [role="button"], [role="tab"], [role="
     .card-actions .compare-btn {
         min-width: 44px;
         min-height: 44px;
+    }
+}
+
+/* ══════════════════ P0-06 : EN-TÊTE SUR UNE LIGNE (900 à 1279 px) ══════════════════ */
+
+@media (min-width: 900px) and (max-width: 1279px) {
+    .header-inner {
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: none;
+        gap: 0.8rem;
+        padding-left: max(1rem, var(--safe-left));
+        padding-right: max(1rem, var(--safe-right));
+    }
+
+    .brand-block,
+    #main-nav,
+    #search-container,
+    .console-toggle {
+        grid-area: auto;
+    }
+
+    #main-nav {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 0.15rem;
+    }
+
+    #main-nav a {
+        padding-inline: 0.55rem;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    #search-container {
+        grid-column: 3;
+        grid-row: 1;
+        width: 100%;
+        max-width: 420px;
+        min-width: 0;
+        justify-self: end;
+    }
+
+    .console-toggle {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    #search-input {
+        text-overflow: ellipsis;
+    }
+}
+
+/* Bouton Console réduit à son icône sous 1200 px */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .console-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .console-toggle {
+        padding: 0 0.6rem;
+        min-width: 44px;
+        justify-content: center;
     }
 }
