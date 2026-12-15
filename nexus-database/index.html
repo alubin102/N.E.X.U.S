@@ -2,11 +2,16 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>N.E.X.U.S. · Base de données des super-héros</title>
     <meta name="description" content="N.E.X.U.S., base de données de 731 super-héros et vilains : dossiers, statistiques de combat, niveaux de menace et confrontations.">
     <meta name="theme-color" content="#04090e">
     <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="N.E.X.U.S.">
+    <meta name="format-detection" content="telephone=no">
     <meta property="og:site_name" content="N.E.X.U.S.">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fr_FR">
@@ -23,7 +28,7 @@
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-    <a class="skip-link" href="#app">Aller au contenu</a>
+    <a class="skip-link" href="#app">Aller au contenu principal</a>
 
     <header class="site-header">
         <div class="header-inner">
@@ -32,19 +37,19 @@
             </a>
 
             <nav id="main-nav" aria-label="Navigation principale">
-                <a href="#/" data-section="home">Accueil</a>
-                <a href="#/heroes" data-section="heroes">Super-Héros</a>
-                <a href="#/favorites" data-section="favorites">Favoris <span id="nav-fav-count" class="nav-count" hidden>0</span></a>
-                <a href="#/versus" data-section="versus">Versus</a>
+                <a href="#/" data-section="home"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span class="nav-label">Accueil</span></a>
+                <a href="#/heroes" data-section="heroes"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.7 3 5.6"/></svg><span class="nav-label">Super-Héros</span></a>
+                <a href="#/favorites" data-section="favorites"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9-9.6C2 7.700 4.200 5 7.200 5c1.900 0 3.700 1 4.800 2.800C13.100 6 14.900 5 16.800 5 19.800 5 22 7.700 21 10.900c-1.500 5-9 9.600-9 9.600z"/></svg><span class="nav-label">Favoris</span> <span id="nav-fav-count" class="nav-count" hidden>0</span></a>
+                <a href="#/versus" data-section="versus"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14.500 4 5.500 5.500-2 2L12.500 6zM9.500 20 4 14.500l2-2L11.500 18z"/><path d="m4 4 6 6M20 20l-6-6"/></svg><span class="nav-label">Versus</span></a>
             </nav>
 
-            <button type="button" id="console-toggle" class="console-toggle" aria-expanded="false">
+            <button type="button" id="console-toggle" class="console-toggle" aria-expanded="false" aria-haspopup="dialog" aria-controls="operator-console">
                 <span class="console-icon" aria-hidden="true">&gt;_</span><span class="console-label">Console</span>
             </button>
 
             <form id="search-container" role="search" autocomplete="off">
                 <label for="search-input" class="visually-hidden">Rechercher un super-héros</label>
-                <input type="search" id="search-input" placeholder="Rechercher un super-héros (ex : Superman, Iron Man)...">
+                <input type="search" id="search-input" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rechercher un super-héros (ex : Superman, Iron Man)...">
             </form>
         </div>
     </header>

@@ -18,7 +18,7 @@
     --accent-soft: rgba(var(--accent-rgb), 0.12);
     --ok: #5adc9e;
     --warning: #d4c24a;
-    --danger: #cc4444;
+    --danger: #e45f5f;
     --hero-gradient: linear-gradient(145deg, #0a1a10 0%, #060e09 60%, #040a06 100%);
     --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.7);
     --shadow-lift: 0 20px 50px rgba(0, 0, 0, 0.85);
@@ -5660,4 +5660,403 @@ html[data-motion="full"] .versus :is(.versus-verdict, .versus-analysis, .versus-
         top: var(--header-h, 56px);
     }
     .info-tab { padding-inline: 0.7rem; letter-spacing: 0.08em; }
+}
+
+/* ══════════════════ PHASE 12 : MOBILE, TACTILE, ACCESSIBILITÉ ══════════════════ */
+
+:root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --bottom-nav-h: 0px;
+}
+
+html {
+    scroll-padding-top: calc(var(--header-h, 60px) + 0.75rem);
+    scroll-padding-bottom: calc(var(--bottom-nav-h) + 1rem);
+}
+
+/* Textes dynamiques, identifiants et URLs longs : jamais de débordement */
+body {
+    overflow-wrap: break-word;
+}
+
+h1, h2, h3, h4, .hero-card h3, .hero-alias, .hero-publisher, .info-item dd, .info-item span {
+    overflow-wrap: anywhere;
+}
+
+img, svg, canvas, video {
+    max-width: 100%;
+}
+
+/* Hauteur d'écran : la barre d'adresse mobile ne masque plus le bas de page */
+main {
+    min-height: calc(100vh - 260px);
+    min-height: calc(100dvh - 260px);
+}
+
+.operator-console {
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overscroll-behavior: contain;
+}
+
+.search-suggestions {
+    overscroll-behavior: contain;
+}
+
+/* Encoches : en-tête, pied de page et contenu en paysage */
+.site-header {
+    padding-top: var(--safe-top);
+}
+
+.header-inner {
+    padding-left: max(1.6rem, var(--safe-left));
+    padding-right: max(1.6rem, var(--safe-right));
+}
+
+/* Tap : pas de délai de 300 ms, retour visuel immédiat */
+a, button, summary, label, select, input, [role="button"], [role="tab"], [role="option"] {
+    touch-action: manipulation;
+}
+
+@media (hover: none), (pointer: coarse) {
+    a, button, [role="button"], [role="tab"], label {
+        -webkit-tap-highlight-color: rgba(var(--accent-rgb), 0.18);
+    }
+
+    .btn:active,
+    button:active,
+    .universe-chip:active,
+    .density-btn:active,
+    .info-tab:active,
+    .console-toggle:active,
+    #main-nav a:active {
+        background-color: rgba(var(--accent-rgb), 0.22);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    html[data-motion="full"] .btn:active,
+    html[data-motion="full"] button:active,
+    html[data-motion="full"] #main-nav a:active,
+    html[data-motion="full"] .universe-tile:active,
+    html[data-motion="full"] .hero-card:active {
+        transform: scale(0.97);
+        transition: transform 0.08s ease-out;
+    }
+
+    /* Cibles tactiles : 44 px minimum partout */
+    .btn,
+    .details-btn,
+    .back-btn,
+    button,
+    select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    .universe-chip,
+    .density-btn,
+    .info-tab,
+    .console-toggle,
+    .filters-reset,
+    .btn.btn-small,
+    .btn-page,
+    #main-nav a {
+        min-height: 44px;
+    }
+
+    #main-nav a {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn-page,
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .density-btn,
+    .console-toggle {
+        min-width: 44px;
+    }
+
+    .brand-block {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .link,
+    .site-footer a,
+    .footer-inner a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .footer-inner {
+        gap: 0 1.6rem;
+    }
+
+    /* 16 px minimum : iOS ne zoome pas à la prise de focus */
+    input,
+    select,
+    textarea,
+    #search-input,
+    #rating-comment,
+    .filter-select {
+        font-size: max(16px, 1em);
+    }
+
+    #search-input {
+        height: 44px;
+    }
+
+    #search-input::placeholder {
+        font-size: 0.9rem;
+    }
+
+    .favorite-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* Espacement de 8 px entre deux cibles voisines */
+    .universe-chips,
+    .filters,
+    .home-actions,
+    .about-actions,
+    .error-actions {
+        gap: 0.5rem;
+    }
+}
+
+/* ── Mobile : navigation en barre basse, accessible au pouce ── */
+.nav-icon {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    :root {
+        --bottom-nav-h: calc(62px + var(--safe-bottom));
+    }
+
+    body {
+        padding-bottom: var(--bottom-nav-h);
+    }
+
+    main,
+    .site-footer {
+        width: min(1250px, 100% - 1.5rem - 2 * max(var(--safe-left), var(--safe-right)));
+    }
+
+    /* backdrop-filter créerait un bloc conteneur pour la barre basse fixe : retiré */
+    .site-header {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(4, 9, 14, 0.97);
+    }
+
+    .header-inner {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "brand search console";
+        padding: 0.5rem max(0.75rem, var(--safe-right)) 0.5rem max(0.75rem, var(--safe-left));
+        gap: 0.5rem 0.6rem;
+    }
+
+    #main-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 0;
+        padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+        background: rgba(4, 9, 14, 0.98);
+        border-top: 1px solid var(--accent);
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    #main-nav a {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        min-height: 62px;
+        padding: 0.4rem 0.1rem;
+        border: 0;
+        border-radius: 0;
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        line-height: 1.1;
+        white-space: nowrap;
+        transform: none;
+    }
+
+    #main-nav a:hover,
+    #main-nav a.active {
+        transform: none;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    /* Page courante : couleur + barre + libellé gras (pas la couleur seule) */
+    #main-nav a.active {
+        background: rgba(var(--accent-rgb), 0.1);
+        color: var(--accent);
+    }
+
+    #main-nav a.active::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        left: 22%;
+        right: 22%;
+        height: 3px;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+    }
+
+    #main-nav a.active .nav-label {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .nav-icon {
+        display: block;
+        flex: none;
+    }
+
+    #main-nav .nav-count {
+        position: absolute;
+        top: 6px;
+        left: calc(50% + 6px);
+        margin: 0;
+    }
+
+    /* Les éléments flottants passent au-dessus de la barre basse */
+    .toast-region {
+        left: max(0.75rem, var(--safe-left));
+        right: max(0.75rem, var(--safe-right));
+        bottom: calc(var(--bottom-nav-h) + 0.75rem);
+        max-width: none;
+    }
+
+    .scene-debug {
+        bottom: calc(var(--bottom-nav-h) + 0.5rem);
+    }
+
+    .site-footer {
+        margin-bottom: 1rem;
+    }
+
+    .heroes-section .filters {
+        top: var(--header-h, 56px);
+    }
+
+    /* Console opérateur : feuille basse (bottom sheet) */
+    .operator-console {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        max-height: 88vh;
+        max-height: 88dvh;
+        border-radius: 14px 14px 0 0;
+        border-bottom: 0;
+        padding-bottom: var(--safe-bottom);
+    }
+
+    .console-form {
+        padding-left: max(1.3rem, var(--safe-left));
+        padding-right: max(1.3rem, var(--safe-right));
+    }
+
+    html[data-motion="full"] .operator-console[open] {
+        animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes sheet-up {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+}
+
+/* Petits écrans : titres et espacements fluides */
+@media (max-width: 430px) {
+    .section-header h1,
+    .heroes-section h1,
+    .hero-detail-content h1 {
+        font-size: clamp(1.35rem, 6.4vw, 1.8rem);
+    }
+
+    .brand-logo {
+        font-size: clamp(1.25rem, 6vw, 1.55rem);
+        letter-spacing: clamp(0.08em, 1.6vw, 0.16em);
+    }
+}
+
+@media (max-width: 340px) {
+    .header-inner {
+        gap: 0.4rem;
+    }
+
+    #main-nav a {
+        font-size: 0.62rem;
+        letter-spacing: 0;
+    }
+}
+
+/* Paysage bas : la barre basse est plus compacte */
+@media (max-width: 920px) and (max-height: 480px) {
+    :root {
+        --bottom-nav-h: calc(46px + var(--safe-bottom));
+    }
+
+    #main-nav a {
+        min-height: 46px;
+        flex-direction: row;
+        gap: 0.4rem;
+    }
+}
+
+/* ── Accessibilité ── */
+.skip-link:focus {
+    top: max(0.6rem, var(--safe-top));
+    outline-offset: 2px;
+}
+
+:focus-visible {
+    outline-width: 3px;
+}
+
+@media (forced-colors: active) {
+    #main-nav a.active {
+        outline: 2px solid Highlight;
+    }
+}
+
+/* Mouvement réduit demandé par le système : plus d'animation décorative */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media (pointer: coarse) {
+    .compare-btn-card,
+    .card-actions .compare-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
