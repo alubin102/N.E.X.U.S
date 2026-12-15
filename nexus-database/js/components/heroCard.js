@@ -7,6 +7,7 @@ import { alignmentKey, translateAlignment } from '../services/i18n.js';
 import { totalPower } from '../services/heroStats.js';
 import { renderCompareButton } from './compare.js';
 import { themeClass } from '../data/publishers.mjs';
+import { playFavoriteAdded } from './favoriteFx.js';
 
 const esc = Utils.escapeHtml;
 
@@ -44,6 +45,7 @@ export function syncFavoriteButtons(heroId, isFavorite) {
         if (isFavorite) {
             void btn.offsetWidth;
             btn.classList.add('pulse');
+            playFavoriteAdded(btn);
         }
         btn.setAttribute('aria-pressed', String(isFavorite));
         btn.setAttribute('aria-label', label);

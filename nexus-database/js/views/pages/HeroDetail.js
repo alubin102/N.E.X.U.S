@@ -118,7 +118,7 @@ class HeroDetail {
 
                         <div class="hero-detail-container">
                             <aside class="dossier-photo">
-                                <figure class="photo-frame">
+                                <figure class="photo-frame"${isMotionFull() ? ' style="view-transition-name:hero-photo"' : ''}>
                                     <img src="${esc(heroImageSrc(hero))}"
                                          alt="Portrait de ${esc(hero.name)}"
                                          class="hero-main-image lazy-load"
@@ -146,11 +146,7 @@ class HeroDetail {
 
                                 ${this.renderStatsSection(hero, threat)}
 
-                                <div class="hero-info-sections">
-                                    ${this.renderBiographySection(hero)}
-                                    ${this.renderWorkSection(hero.work || {})}
-                                    ${this.renderConnectionsSection(hero.connections || {})}
-                                </div>
+                                ${this.renderInfoTabs(hero)}
                             </div>
                         </div>
 
@@ -159,6 +155,67 @@ class HeroDetail {
                     </div>
                 </div>
             </section>`;
+    }
+
+    // Identité / Activité / Entourage : un onglet par section non vide
+    renderInfoTabs(hero) {
+        const panels = [
+            ['biography', 'Identité', this.renderBiographySection(hero)],
+            ['work', 'Activité', this.renderWorkSection(hero.work || {})],
+            ['connections', 'Entourage', this.renderConnectionsSection(hero.connections || {})]
+        ].filter(([, , html]) => html);
+        if (!panels.length) return '';
+        const tabs = panels.length > 1 ? `
+            <div class="info-tabs" role="tablist" aria-label="Sections du dossier">
+                ${panels.map(([key, label], i) => `
+                    <button type="button" role="tab" class="info-tab" id="tab-${key}" aria-controls="panel-${key}"
+                            aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join('')}
+            </div>` : '';
+        return `<div class="hero-info-sections">${tabs}${panels.map(([, , html]) => html).join('')}</div>`;
+    }
+
+    bindInfoTabs(root) {
+        const tabs = [...root.querySelectorAll('.info-tab')];
+        if (!tabs.length) {
+            // Une seule section : plus d'onglet, donc plus de rôle de panneau
+            root.querySelectorAll('.info-section[role="tabpanel"]').forEach(p => {
+                p.removeAttribute('role');
+                p.removeAttribute('aria-labelledby');
+            });
+            return;
+        }
+        const panelOf = (tab) => root.querySelector(`#${tab.getAttribute('aria-controls')}`);
+        const select = (tab, { focus = false } = {}) => {
+            tabs.forEach(t => {
+                const on = t === tab;
+                t.setAttribute('aria-selected', String(on));
+                t.tabIndex = on ? 0 : -1;
+                const panel = panelOf(t);
+                if (!panel) return;
+                panel.hidden = !on;
+                if (on) {
+                    panel.classList.remove('tab-in');
+                    void panel.offsetWidth;
+                    panel.classList.add('tab-in');
+                }
+            });
+            if (focus) tab.focus();
+        };
+        tabs.forEach((tab, i) => {
+            tab.addEventListener('click', () => select(tab));
+            tab.addEventListener('keydown', (e) => {
+                const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                if (move) {
+                    e.preventDefault();
+                    select(tabs[(i + move + tabs.length) % tabs.length], { focus: true });
+                } else if (e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault();
+                    select(tabs[e.key === 'Home' ? 0 : tabs.length - 1], { focus: true });
+                }
+            });
+        });
+        // Sans JavaScript tout reste visible ; avec, seul le premier onglet l'est
+        select(tabs[0]);
     }
 
     renderStatsSection(hero, threat) {
@@ -289,6 +346,7 @@ class HeroDetail {
         recordVisit(this.hero.id);
         if (!themeKey(this.hero.publisher)) this.applyAccent(appElement);
 
+        this.bindInfoTabs(appElement);
         this.playIntro(appElement);
 
         const host = appElement.querySelector('.scene-host');
@@ -308,7 +366,7 @@ class HeroDetail {
 
     // Ouverture du dossier : portrait déchiffré, nom frappé, sections dévoilées au défilement
     playIntro(root) {
-        const sections = root.querySelectorAll('.hero-stats, .info-section, .related, .rating-section');
+        const sections = root.querySelectorAll('.hero-stats, .related, .rating-section');
         this.stopReveal = revealOnScroll(sections, {
             onReveal: section => {
                 if (!section.classList.contains('hero-stats')) return;
@@ -423,7 +481,7 @@ class HeroDetail {
     infoSection(className, title, body) {
         if (!body.trim()) return '';
         return `
-            <section class="info-section ${className}">
+            <section class="info-section ${className}" id="panel-${className.replace('-section', '')}" role="tabpanel" aria-labelledby="tab-${className.replace('-section', '')}">
                 <h2>${esc(title)}</h2>
                 ${body}
             </section>`;

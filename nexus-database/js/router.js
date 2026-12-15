@@ -91,7 +91,19 @@ export default class Router {
         }
     }
 
+    // Barre de progression si la navigation tarde (données ou API lentes)
     async route() {
+        const root = document.documentElement;
+        const timer = setTimeout(() => root.classList.add('is-navigating'), 150);
+        try {
+            await this.renderRoute();
+        } finally {
+            clearTimeout(timer);
+            root.classList.remove('is-navigating');
+        }
+    }
+
+    async renderRoute() {
         const currentNavigation = ++this.navigationId;
         const request = Utils.parseRequestURL();
         const { View, params, needsData, isList } = this.resolve(request);

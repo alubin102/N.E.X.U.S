@@ -14,6 +14,7 @@ import { setupOperatorConsole } from './components/operatorConsole.js';
 import { setupKonami } from './components/redAlert.js';
 import { setupDataTransfer } from './components/dataTransfer.js';
 import { toast } from './components/toast.js';
+import { setupDossierOpening } from './components/openDossier.js';
 
 import Home from './views/pages/Home.js';
 import HeroesList from './views/pages/HeroesList.js';
@@ -266,6 +267,12 @@ async function start() {
     setupPrefsReactions();
     setupOperatorConsole(document.getElementById('console-toggle'));
     setupKonami();
+    setupDossierOpening();
+    // Hauteur de l'en-tête collant, utilisée par les barres de filtres collantes
+    const header = document.querySelector('.site-header');
+    if (header && typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`)).observe(header);
+    }
     setupDataTransfer();
     mountHud();
     setupOffline();

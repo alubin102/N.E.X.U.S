@@ -209,8 +209,12 @@ class Versus {
 
         if (!this.a || !this.b) return;
 
-        if (isMotionFull()) root.querySelector('.versus-stage').classList.add('is-clash');
-        root.querySelectorAll('.verdict-numbers [data-count]').forEach(el => countUp(el, { duration: 900, delay: 300 }));
+        const fight = () => {
+            if (isMotionFull()) root.querySelector('.versus-stage')?.classList.add('is-clash');
+            root.querySelectorAll('.verdict-numbers [data-count]').forEach(el => countUp(el, { duration: 900, delay: 300 }));
+        };
+        if (isMotionFull()) this.playCountdown(root, fight);
+        else fight();
         announce(`Probabilité de victoire : ${this.a.name} ${this.result.probA} %, ${this.b.name} ${this.result.probB} %.`);
 
         mountVersusScenes([
@@ -219,7 +223,41 @@ class Versus {
         ]);
     }
 
+    // « 3, 2, 1, VS ! » avant le choc ; un clic ou une touche l'abrège
+    playCountdown(root, onDone) {
+        const view = root.querySelector('.versus');
+        const overlay = document.createElement('div');
+        overlay.className = 'versus-countdown';
+        overlay.setAttribute('aria-hidden', 'true');
+        view.append(overlay);
+        view.classList.add('is-counting');
+        const steps = ['3', '2', '1', 'VS !'];
+        let index = 0;
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(this.countTimer);
+            document.removeEventListener('keydown', finish);
+            overlay.remove();
+            view.classList.remove('is-counting');
+            onDone();
+        };
+        const tick = () => {
+            if (!overlay.isConnected) return;
+            overlay.innerHTML = `<span class="count-step${index === steps.length - 1 ? ' is-final' : ''}">${steps[index]}</span>`;
+            index += 1;
+            this.countTimer = setTimeout(index > steps.length - 1 ? finish : tick, index > steps.length - 1 ? 600 : 380);
+        };
+        overlay.addEventListener('click', finish);
+        document.addEventListener('keydown', finish, { once: true });
+        this.endCountdown = finish;
+        tick();
+    }
+
     destroy() {
+        clearTimeout(this.countTimer);
+        document.removeEventListener('keydown', this.endCountdown ?? (() => {}));
         this.storms?.forEach(stop => stop());
         unmountScene();
     }

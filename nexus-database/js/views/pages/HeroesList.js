@@ -148,6 +148,10 @@ class HeroesList {
                 ${this.renderSelect('filter-alignment', 'Alignement', this.filters.alignment, ALIGNMENT_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-gender', 'Genre', this.filters.gender, GENDER_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-sort', 'Trier par', this.sort, sorts, '')}
+                <div class="density-switch" role="group" aria-label="Affichage des cartes">
+                    <button type="button" class="density-btn" data-density="grid" aria-pressed="true" title="Grandes cartes">▦<span class="visually-hidden"> Grille</span></button>
+                    <button type="button" class="density-btn" data-density="compact" aria-pressed="false" title="Cartes compactes">▤<span class="visually-hidden"> Compact</span></button>
+                </div>
                 ${this.hasFilters() ? `<a class="filters-reset" href="${esc(this.resetUrl())}">Réinitialiser</a>` : ''}
             </form>`;
     }
@@ -271,6 +275,7 @@ class HeroesList {
         });
 
         this.bindLoadMore();
+        this.bindDensity(appElement);
         // Depuis une liste (filtre, tri), les cartes visibles glissent : pas de cascade par-dessus
         const fromList = Boolean(HeroesList.lastWasList);
         HeroesList.lastWasList = true;
@@ -281,6 +286,23 @@ class HeroesList {
         }
         imageLoader.observeAll(appElement);
         announce(this.countText());
+    }
+
+    // Grille ou cartes compactes : choix retenu d'une visite à l'autre
+    bindDensity(root) {
+        const html = document.documentElement;
+        let stored = 'grid';
+        try { stored = localStorage.getItem('nexus.density') === 'compact' ? 'compact' : 'grid'; } catch { /* stockage interdit */ }
+        const apply = (value) => {
+            html.dataset.density = value;
+            root.querySelectorAll('.density-btn').forEach(btn =>
+                btn.setAttribute('aria-pressed', String(btn.dataset.density === value)));
+        };
+        apply(stored);
+        root.querySelectorAll('.density-btn').forEach(btn => btn.addEventListener('click', () => {
+            apply(btn.dataset.density);
+            try { localStorage.setItem('nexus.density', btn.dataset.density); } catch { /* stockage interdit */ }
+        }));
     }
 
     // Un nom de transition par carte : au filtrage, chacune glisse vers sa nouvelle place
