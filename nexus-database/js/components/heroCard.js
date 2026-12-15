@@ -4,7 +4,7 @@ import { getImageUrl } from '../services/ImageLoader.js';
 import { renderStars } from './stars.js';
 import { NO_PHOTO } from './noPhoto.js';
 import { alignmentKey, translateAlignment } from '../services/i18n.js';
-import { totalPower } from '../services/heroStats.js';
+import { totalPower, hasStats, STAT_KEYS, STAT_SHORT, STAT_LABELS } from '../services/heroStats.js';
 import { renderCompareButton } from './compare.js';
 import { themeClass } from '../data/publishers.mjs';
 import { playFavoriteAdded } from './favoriteFx.js';
@@ -74,6 +74,15 @@ export function renderPowerGauge(hero) {
         </div>`;
 }
 
+// Six mini-barres révélées au survol ou au focus ; les valeurs restent lisibles pour les lecteurs d'écran
+function renderCardStats(hero) {
+    if (!hasStats(hero)) return '';
+    return `
+                <ul class="card-stats" aria-label="Statistiques de ${esc(hero.name)}">
+                    ${STAT_KEYS.map((key, i) => `<li style="--i:${i}"><span class="stat-tag" aria-hidden="true">${STAT_SHORT[key]}</span><span class="stat-track" aria-hidden="true"><span class="stat-bar" style="--v:${Number(hero.stats[key]) || 0}"></span></span><span class="visually-hidden">${STAT_LABELS[key]} ${Number(hero.stats[key]) || 0}</span></li>`).join('')}
+                </ul>`;
+}
+
 export function renderHeroCard(hero, { showAlias = false } = {}) {
     const avgRating = hero.averageRating || 0;
     const src = heroImageSrc(hero);
@@ -89,6 +98,8 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
                      width="300" height="400"
                      loading="lazy"
                      decoding="async">
+                <span class="card-foil" aria-hidden="true"></span>
+                ${renderCardStats(hero)}
                 <span class="card-open" aria-hidden="true"><span>OUVRIR LE DOSSIER</span></span>
                 <span class="align-tag" aria-hidden="true">${esc(translateAlignment(hero.biography?.alignment))}</span>
                 ${renderFavoriteButton(hero)}

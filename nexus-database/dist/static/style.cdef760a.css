@@ -6564,3 +6564,218 @@ html:not([data-motion="full"]) .portals .universe-tile {
 .home-simple > * {
     min-width: 0;
 }
+
+/* ══════════════════ P1-06 : CARTES ULTRA-INTERACTIVES ══════════════════ */
+
+/* Retour élastique à la sortie du survol */
+html[data-motion="full"] .hero-card:not(.is-tilting) {
+    transition: transform 0.4s var(--ease-snap), border-color 0.25s, box-shadow 0.25s, rotate 0.25s;
+}
+
+.card-foil,
+.card-stats {
+    position: absolute;
+    pointer-events: none;
+}
+
+/* Reflet holographique : lumière blanche qui suit le pointeur, teintée par univers */
+.card-foil {
+    inset: 0;
+    opacity: 0;
+    background:
+        radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.55), transparent 45%),
+        conic-gradient(from 210deg at var(--gx, 50%) var(--gy, 50%), rgba(255, 120, 200, 0.25), rgba(120, 220, 255, 0.25), rgba(255, 240, 150, 0.25), rgba(255, 120, 200, 0.25));
+    transition: opacity 0.15s;
+}
+
+.theme-marvel .card-foil {
+    background:
+        radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 220, 170, 0.6), transparent 45%),
+        radial-gradient(rgba(255, 75, 82, 0.4) 1px, transparent 1.6px) 0 0 / 6px 6px;
+}
+
+.theme-dc .card-foil {
+    background:
+        radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(235, 242, 255, 0.55), transparent 45%),
+        linear-gradient(115deg, transparent 30%, rgba(200, 215, 240, 0.28) 50%, transparent 70%);
+}
+
+/* mix-blend-mode sur la seule carte active */
+html[data-motion="full"] .hero-card.is-tilting .card-foil {
+    opacity: 1;
+    mix-blend-mode: soft-light;
+}
+
+/* Jaillissement : le portrait grandit dans son cadre */
+html[data-motion="full"] .hero-card-image img {
+    transition: transform 0.32s var(--ease-snap);
+}
+
+html[data-motion="full"] .hero-card.is-popped .hero-card-image img {
+    transform: scale(1.08);
+}
+
+/* Six mini-barres qui montent depuis le bas de la carte */
+.card-stats {
+    inset: auto 0 0 0;
+    list-style: none;
+    display: grid;
+    gap: 3px;
+    padding: 0.5rem 0.6rem 0.4rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.86) 35%);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.26s var(--ease-out);
+}
+
+.card-stats li {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.stat-tag {
+    font: 700 0.6rem var(--font-mono);
+    letter-spacing: 0.08em;
+    color: #fff;
+}
+
+.stat-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+}
+
+.stat-bar {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(calc(var(--v) / 100));
+}
+
+.hero-card:is(:hover, :focus-within, .is-preview) .card-stats {
+    opacity: 1;
+    transform: none;
+}
+
+html[data-motion="full"] .hero-card:is(:hover, :focus-within, .is-preview) .stat-bar {
+    animation: stat-fill 0.26s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+html[data-motion="full"] .card-stats li { animation-delay: calc(var(--i, 0) * 35ms); }
+
+@keyframes stat-fill {
+    from { transform: scaleX(0); }
+}
+
+/* La révélation des statistiques ne se superpose pas au bandeau « ouvrir le dossier » */
+.hero-card:is(:hover, :focus-within, .is-preview) .card-open { opacity: 0; }
+
+/* ══════════════════ P1-07 : OUVERTURE DE FICHE (A-13) ══════════════════ */
+
+@keyframes dossier-reveal {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+html.is-opening-dossier::view-transition-new(nexus-view) {
+    animation: dossier-reveal 0.55s var(--ease-morph) both;
+}
+
+/* ══════════════════ P1-09 : RECHERCHE ANIMÉE (A-15), FILTRES MOBILE ══════════════════ */
+
+.search-suggestions mark,
+.suggestion-name mark {
+    background: rgba(var(--accent-rgb), 0.28);
+    color: inherit;
+}
+
+/* ── Filtres : en ligne sur grand écran, feuille modale sous 768 px ── */
+.filters-sheet {
+    position: static;
+    display: block;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+}
+
+.filters-sheet:not([open]) { display: none; }
+
+.filters-open,
+.filters-close { display: none; }
+
+.filters-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.filters-bar:not(:has(.filter-chips)) { display: contents; }
+
+.filter-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+
+.filter-chip:hover,
+.filter-chip:focus-visible { background: rgba(var(--accent-rgb), 0.18); }
+
+.filters-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    margin-left: 0.3rem;
+    border-radius: 999px;
+    background: var(--accent-fill);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 767px) {
+    .filters-open,
+    .filters-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .filters-sheet[open] {
+        position: fixed;
+        inset: auto 0 0 0;
+        width: 100%;
+        max-height: 85dvh;
+        margin: 0;
+        padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+        overflow-y: auto;
+        background: var(--bg-surface);
+        border-top: 3px solid var(--accent);
+        border-radius: 14px 14px 0 0;
+    }
+
+    .filters-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+    .filters-sheet .filters { display: grid; gap: 0.8rem; }
+
+    .filters-sheet .filter-select { width: 100%; min-height: 44px; }
+}

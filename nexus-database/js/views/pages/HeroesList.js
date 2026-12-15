@@ -143,7 +143,19 @@ class HeroesList {
             ...(this.isSearch ? { relevance: 'Pertinence' } : {}),
             ...Object.fromEntries(Object.entries(SORTS).map(([key, def]) => [key, def.label]))
         };
+        const chips = [
+            ['alignment', 'Alignement', ALIGNMENT_OPTIONS],
+            ['gender', 'Genre', GENDER_OPTIONS]
+        ].filter(([key]) => this.filters[key]).map(([key, label, options]) => {
+            const value = options[this.filters[key]] || this.filters[key];
+            return `<li><a class="filter-chip" href="${esc(this.buildUrl({ [key]: '', page: 1, from: 1 }))}">${esc(label)} : ${esc(value)}<span aria-hidden="true"> ✕</span><span class="visually-hidden"> (retirer le filtre)</span></a></li>`;
+        });
         return `
+            <div class="filters-bar">
+                <button type="button" class="btn filters-open" aria-haspopup="dialog">Filtres et tri${chips.length ? ` <span class="filters-badge">${chips.length}</span>` : ''}</button>
+                ${chips.length ? `<ul class="filter-chips" aria-label="Filtres actifs">${chips.join('')}</ul>` : ''}
+            </div>
+            <dialog class="filters-sheet" aria-label="Filtres et tri">
             <form class="filters" aria-label="Filtres et tri">
                 ${this.renderSelect('filter-alignment', 'Alignement', this.filters.alignment, ALIGNMENT_OPTIONS, 'Tous')}
                 ${this.renderSelect('filter-gender', 'Genre', this.filters.gender, GENDER_OPTIONS, 'Tous')}
@@ -153,7 +165,9 @@ class HeroesList {
                     <button type="button" class="density-btn" data-density="compact" aria-pressed="false" title="Cartes compactes">▤<span class="visually-hidden"> Compact</span></button>
                 </div>
                 ${this.hasFilters() ? `<a class="filters-reset" href="${esc(this.resetUrl())}">Réinitialiser</a>` : ''}
-            </form>`;
+                <button type="button" class="btn btn-primary filters-close">Fermer</button>
+            </form>
+            </dialog>`;
     }
 
     countText() {
@@ -268,6 +282,7 @@ class HeroesList {
             });
         });
         appElement.querySelector('.filters')?.addEventListener('submit', e => e.preventDefault());
+        this.bindFilterSheet(appElement);
         appElement.querySelectorAll('.universe-chip').forEach(chip => {
             chip.addEventListener('click', (e) => {
                 rememberUniverse(chip.dataset.universe);
@@ -287,6 +302,24 @@ class HeroesList {
         }
         imageLoader.observeAll(appElement);
         announce(this.countText());
+    }
+
+    // Filtres : en ligne sur grand écran, feuille modale (focus piégé, Échap, focus rendu) sous 768 px
+    bindFilterSheet(root) {
+        const sheet = root.querySelector('.filters-sheet');
+        const opener = root.querySelector('.filters-open');
+        if (!sheet) return;
+        const query = matchMedia('(max-width: 767px)');
+        const sync = () => {
+            if (query.matches && sheet.open) sheet.close();
+            if (!query.matches && !sheet.open) sheet.show();
+        };
+        sync();
+        query.addEventListener('change', sync);
+        this.stopSheet = () => query.removeEventListener('change', sync);
+        opener?.addEventListener('click', () => { if (query.matches) sheet.showModal(); });
+        root.querySelector('.filters-close')?.addEventListener('click', () => sheet.close());
+        sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
     }
 
     // Grille ou cartes compactes : choix retenu d'une visite à l'autre
@@ -315,6 +348,7 @@ class HeroesList {
     }
 
     destroy() {
+        this.stopSheet?.();
         this.stopStorm?.();
         this.reveals?.forEach(stop => stop());
     }

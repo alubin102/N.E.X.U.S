@@ -11,6 +11,14 @@ const MAX_SUGGESTIONS = 8;
 // Les suggestions s'affichent pendant la frappe ; Entrée sur une suggestion ouvre
 // le dossier, Entrée sans suggestion active ouvre la page de résultats #/search?q=.
 // Un mode « sélection » (versus) remplace la navigation par un rappel.
+// Met en évidence la partie saisie (le reste est échappé)
+function highlight(text, query) {
+    const q = (query || '').trim();
+    const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (i < 0) return esc(text);
+    return `${esc(text.slice(0, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length))}`;
+}
+
 export default class SearchBox {
     constructor({ input, ensureData }) {
         this.input = input;
@@ -141,7 +149,7 @@ export default class SearchBox {
                     <li role="option" id="sugg-${index}" class="suggestion" data-index="${index}" aria-selected="false">
                         <img src="${esc(heroImageSrc(hero))}" alt="" width="36" height="48" loading="lazy" decoding="async">
                         <span class="suggestion-text">
-                            <span class="suggestion-name">${esc(hero.name)}</span>
+                            <span class="suggestion-name">${highlight(hero.name, query)}</span>
                             <span class="suggestion-meta">${esc(hero.publisher)}${hero.biography?.fullName && hero.biography.fullName !== '-' ? ` · ${esc(hero.biography.fullName)}` : ''}</span>
                         </span>
                     </li>`;
