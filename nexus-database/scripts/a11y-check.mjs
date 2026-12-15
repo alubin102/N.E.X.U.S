@@ -23,7 +23,7 @@ for (const width of WIDTHS) {
         const page = await context.newPage();
         await page.setViewport({ width, height: width > 600 ? 900 : 812 });
         await page.goto(`${BASE}/${route}`, { waitUntil: 'networkidle2' });
-        await new Promise(r => setTimeout(r, 1200));
+        await new Promise(r => setTimeout(r, 2500));
         await page.evaluate(axeSource);
         const result = await page.evaluate(() => axe.run(document, {
             runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }

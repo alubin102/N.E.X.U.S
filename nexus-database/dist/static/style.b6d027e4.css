@@ -6182,3 +6182,385 @@ html[data-universe="dc"] .skeleton-block::after {
 html:not([data-motion="full"]) .skeleton-block::after {
     animation: none;
 }
+
+/* ══════════════════ P1-01 À P1-04 : ACCUEIL IMMERSIF ══════════════════ */
+
+/* ── Hero plein écran : trois couches de profondeur ── */
+.home-hero-block {
+    --px: 0;
+    --py: 0;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - var(--header-h, 72px) - var(--bottom-nav-h, 0px) - 2rem);
+    margin-inline: calc(50% - 50vw);
+    padding-inline: 1.5rem;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, rgba(var(--accent-rgb), 0.14), transparent 62%), var(--bg);
+}
+
+.hero-layer {
+    position: absolute;
+    inset: -4%;
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* Couche lointaine : ville du décor, très sombre (profondeur 0,2) */
+.hero-far {
+    background: linear-gradient(180deg, var(--bg) 0%, transparent 35%, var(--bg) 100%), url("/biomes/newyork.webp") center / cover;
+    opacity: 0.32;
+    transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -4px), 0);
+}
+
+/* Couche moyenne : deux lames de couleur, Marvel à gauche, DC à droite (profondeur 0,5) */
+.hero-mid {
+    transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -10px), 0);
+}
+
+.hero-mid i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 34%;
+    opacity: 0.22;
+}
+
+.hero-mid i:first-child {
+    left: 4%;
+    background: linear-gradient(115deg, #ff4b52, transparent 70%);
+    clip-path: polygon(0 0, 78% 0, 38% 100%, 0 100%);
+}
+
+.hero-mid i:last-child {
+    right: 4%;
+    background: linear-gradient(245deg, #4aa3ff, transparent 70%);
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 62% 100%);
+}
+
+.hero-particles {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.home-hero-block .hero-content {
+    transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 6px), 0);
+}
+
+.home-hero-block .home-title {
+    font-size: clamp(3.4rem, 13vw, 9.5rem);
+    letter-spacing: 0.08em;
+    line-height: 1.05;
+    text-shadow: 0 0 40px rgba(var(--accent-rgb), 0.35);
+}
+
+.title-letters {
+    display: inline-flex;
+}
+
+.title-letter {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: 0.06em;
+}
+
+.title-letter > span {
+    display: inline-block;
+}
+
+.home-hero-block .home-tagline {
+    margin-top: 1rem;
+    font-size: clamp(1rem, 2.4vw, 1.5rem);
+    letter-spacing: 0.06em;
+    color: var(--text);
+}
+
+.hero-scroll {
+    position: absolute;
+    bottom: 1.2rem;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    display: grid;
+    place-items: center;
+}
+
+.hero-scroll span {
+    width: 14px;
+    height: 14px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(45deg);
+}
+
+html[data-motion="full"] .hero-scroll span {
+    animation: scroll-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes scroll-pulse {
+    0%, 100% { opacity: 0.35; transform: translateY(-4px) rotate(45deg); }
+    50% { opacity: 1; transform: translateY(5px) rotate(45deg); }
+}
+
+/* Au défilement, la couche proche remonte plus vite */
+@supports (animation-timeline: scroll()) {
+    html[data-motion="full"] .home-hero-block .hero-content {
+        animation: hero-rise linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90vh;
+    }
+
+    @keyframes hero-rise {
+        to { translate: 0 -60px; opacity: 0.2; }
+    }
+}
+
+/* ── Portails : écran scindé en diagonale ── */
+.portals {
+    display: grid;
+    gap: 0.8rem;
+}
+
+@media (min-width: 768px) {
+    .portals .universe-tiles {
+        gap: 0;
+        transition: grid-template-columns 0.45s var(--ease-out);
+    }
+
+    .portals .universe-tile {
+        min-height: clamp(300px, 34vw, 460px);
+        transition: opacity 0.45s var(--ease-out), filter 0.45s var(--ease-out);
+    }
+
+    .portals .tile-marvel {
+        clip-path: polygon(0 0, 100% 0, calc(100% - 56px) 100%, 0 100%);
+        margin-right: -28px;
+    }
+
+    .portals .tile-dc {
+        clip-path: polygon(56px 0, 100% 0, 100% 100%, 0 100%);
+        margin-left: -28px;
+    }
+
+    .portals .universe-tiles:has(.tile-marvel:is(:hover, :focus-visible)) { grid-template-columns: 1.3fr 0.7fr; }
+    .portals .universe-tiles:has(.tile-dc:is(:hover, :focus-visible)) { grid-template-columns: 0.7fr 1.3fr; }
+
+    .portals .universe-tiles:has(.universe-tile:is(:hover, :focus-visible)) .universe-tile:not(:hover, :focus-visible) {
+        filter: brightness(0.65);
+    }
+}
+
+html:not([data-motion="full"]) .portals .universe-tiles,
+html:not([data-motion="full"]) .portals .universe-tile {
+    transition: none;
+}
+
+.all-universes {
+    justify-self: center;
+    font-size: 0.9rem;
+}
+
+/* ── Bandeau de statistiques ── */
+.home-stats h2,
+.home-clash h2,
+.home-showcase h2 {
+    font-family: var(--font-title, 'Big Shoulders Display', Impact, sans-serif);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+}
+
+.stats-band {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface-soft);
+}
+
+.stat-item {
+    padding: 1.1rem 1.2rem;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+}
+
+.stat-item:last-child { border-right: 0; }
+
+.stat-item dt {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.stat-item dd {
+    margin-top: 0.3rem;
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
+    font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+    line-height: 1.1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-item dd i { font-style: normal; color: var(--text-muted); }
+.stat-item small { display: block; font: 400 0.72rem var(--font-mono); color: var(--text-muted); }
+.stat-marvel { color: #ff4b52; }
+.stat-dc { color: #4aa3ff; }
+.stat-top { color: inherit; text-decoration: none; }
+.stat-top:hover, .stat-top:focus-visible { text-decoration: underline; }
+
+@media (max-width: 767px) {
+    .stats-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-item:nth-child(2) { border-right: 0; }
+    .stat-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+
+/* ── Clash du jour ── */
+.home-clash {
+    display: grid;
+    gap: 1rem;
+    justify-items: center;
+    text-align: center;
+}
+
+.clash-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(760px, 100%);
+}
+
+.clash-camp {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border: 2px solid var(--accent);
+    background: var(--bg-card);
+}
+
+.clash-camp img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+}
+
+.clash-a { clip-path: polygon(0 0, 100% 0, calc(100% - 36px) 100%, 0 100%); margin-right: -18px; }
+.clash-b { clip-path: polygon(36px 0, 100% 0, 100% 100%, 0 100%); margin-left: -18px; }
+
+.clash-camp figcaption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.6rem 1rem 0.7rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+}
+
+.clash-camp figcaption span {
+    display: block;
+    font: 400 0.7rem var(--font-mono);
+    color: var(--accent);
+}
+
+.clash-vs {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    transform: translate(-50%, -50%) rotate(-6deg);
+    padding: 0.2rem 0.7rem;
+    background: var(--accent-fill);
+    color: var(--on-accent);
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.08em;
+}
+
+.clash-odds { width: min(560px, 100%); }
+.clash-bar { height: 10px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.clash-fill { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.clash-odds p { margin-top: 0.5rem; color: var(--text-muted); font-size: 0.9rem; }
+
+/* ── Vitrine d'icônes ── */
+.showcase-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.showcase-nav { display: flex; gap: 0.5rem; }
+
+.showcase-list {
+    list-style: none;
+    display: flex;
+    gap: 1rem;
+    width: max-content;
+}
+
+.showcase-track {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0.6rem 0.4rem 1.2rem;
+    overscroll-behavior-x: contain;
+}
+
+.showcase-track > li {
+    flex: 0 0 clamp(210px, 22vw, 260px);
+    scroll-snap-align: start;
+}
+
+/* ── Bande « archive » ── */
+.archive-band {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1.2rem, 3vw, 2rem) clamp(1rem, 3vw, 2.2rem);
+    border: 2px solid var(--accent);
+    background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.18), transparent 70%), var(--bg-surface-soft);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color 0.25s, box-shadow 0.25s;
+}
+
+.archive-band:hover,
+.archive-band:focus-visible { box-shadow: var(--glow); }
+
+.archive-label {
+    font-family: 'Big Shoulders Display', Impact, sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.6rem);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.archive-count { font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
+
+.archive-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: var(--bg);
+    pointer-events: none;
+    clip-path: inset(100% 0 0 0);
+}
+
+/* Le carrousel ne doit jamais élargir la grille de l'accueil ; le hero pleine largeur ne crée pas de défilement horizontal */
+.home-simple {
+    overflow-x: clip;
+}
+
+.home-simple > * {
+    min-width: 0;
+}
