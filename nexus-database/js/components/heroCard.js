@@ -6,6 +6,7 @@ import { NO_PHOTO } from './noPhoto.js';
 import { alignmentKey, translateAlignment } from '../services/i18n.js';
 import { totalPower, hasStats, STAT_KEYS, STAT_SHORT, STAT_LABELS } from '../services/heroStats.js';
 import { renderCompareButton } from './compare.js';
+import { renderTeamButton } from './teamButton.js';
 import { themeClass } from '../data/publishers.mjs';
 import { playFavoriteAdded } from './favoriteFx.js';
 
@@ -115,6 +116,7 @@ export function renderHeroCard(hero, { showAlias = false } = {}) {
                         Détails<span class="visually-hidden"> : ${esc(hero.name)}</span>
                     </a>
                     ${renderCompareButton(hero, { small: true })}
+                    ${renderTeamButton(hero, { small: true })}
                 </div>
             </div>
         </article>`;

@@ -1,4 +1,9 @@
+import VersusMulti from './views/pages/VersusMulti.js';
+import Team from './views/pages/Team.js';
+import Quiz from './views/pages/Quiz.js';
 import { setupCardFx } from './components/cardFx.js';
+import { setupTeamButtons } from './components/teamButton.js';
+import { setupShareImage } from './components/shareImage.js';
 import { setupMagnetic } from './components/magnetic.js';
 import { installImageFallback } from './services/ImageLoader.js';
 import HeroProvider from './services/HeroProvider.js';
@@ -76,7 +81,14 @@ function resolveRoute(request) {
         case 'favorites':
             return { View: Favorites, params: {}, needsData: true };
         case 'versus':
+            if (request.rest.length) {
+                return { View: VersusMulti, params: { ids: [id, request.verb, ...request.rest] }, needsData: true };
+            }
             return { View: Versus, params: { idA: id, idB: request.verb }, needsData: true };
+        case 'team':
+            return { View: Team, params: { ids: request.queryParams.ids || '' }, needsData: true };
+        case 'quiz':
+            return { View: Quiz, params: {}, needsData: true };
         default:
             break;
     }
@@ -230,6 +242,8 @@ async function start() {
     setupFavoriteDelegation();
     setupCardFx();
     setupMagnetic();
+    setupTeamButtons();
+    setupShareImage();
     setupPrefsReactions();
     setupOperatorConsole(document.getElementById('console-toggle'));
     setupKonami();

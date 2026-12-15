@@ -10,6 +10,7 @@ import { announce } from '../../components/toast.js';
 import { countUp } from '../../components/effects.js';
 import { isMotionFull } from '../../services/prefs.js';
 import { startCompare } from '../../components/compare.js';
+import SearchBox from '../../components/searchBox.js';
 import { matricule } from './HeroDetail.js';
 import { themeClass, themeKey } from '../../data/publishers.mjs';
 import { mountStorm } from '../../components/storm.js';
@@ -152,6 +153,8 @@ class Versus {
                     <a class="btn btn-secondary" href="${versusHash(b, a)}">⇄ Inverser</a>
                     <button type="button" class="btn btn-secondary" data-versus-random-b>Adversaire aléatoire</button>
                     <button type="button" class="btn btn-secondary" data-versus-pick="b" data-other="${a.id}">Changer d'adversaire</button>
+                    <button type="button" class="btn btn-secondary" data-versus-add>Ajouter un camp</button>
+                    <button type="button" class="btn btn-secondary" data-share-duel="${a.id},${b.id}">Image du duel</button>
                 </div>
 
                 <div class="versus-verdict" role="status">
@@ -205,6 +208,17 @@ class Versus {
         root.querySelector('[data-versus-random-b]')?.addEventListener('click', () => {
             const next = randomOpponent([this.a.id, this.b.id]);
             location.hash = versusHash(this.a, next);
+        });
+
+        root.querySelector('[data-versus-add]')?.addEventListener('click', (e) => {
+            const box = SearchBox.instance;
+            if (!box) return;
+            const opener = e.currentTarget;
+            box.pick({
+                label: 'Choisissez un troisième camp',
+                onPick: (picked) => { location.hash = `#/versus/${this.a.id}/${this.b.id}/${picked.id}`; },
+                onCancel: () => opener.isConnected && opener.focus()
+            });
         });
 
         if (!this.a || !this.b) return;

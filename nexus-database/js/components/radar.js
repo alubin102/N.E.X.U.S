@@ -21,6 +21,16 @@ function ring(value) {
 }
 
 // series : [{ stats, color, label }]
+// Marqueurs distincts par série : l'information ne repose pas sur la couleur seule
+function marker(kind, x, y) {
+    const cx = x.toFixed(1);
+    const cy = y.toFixed(1);
+    if (kind === 'square') return `<rect class="radar-dot" x="${(x - 3.5).toFixed(1)}" y="${(y - 3.5).toFixed(1)}" width="7" height="7"/>`;
+    if (kind === 'triangle') return `<polygon class="radar-dot" points="${cx},${(y - 4.5).toFixed(1)} ${(x + 4.2).toFixed(1)},${(y + 3.4).toFixed(1)} ${(x - 4.2).toFixed(1)},${(y + 3.4).toFixed(1)}"/>`;
+    if (kind === 'diamond') return `<polygon class="radar-dot" points="${cx},${(y - 5).toFixed(1)} ${(x + 5).toFixed(1)},${cy} ${cx},${(y + 5).toFixed(1)} ${(x - 5).toFixed(1)},${cy}"/>`;
+    return `<circle class="radar-dot" cx="${cx}" cy="${cy}" r="3.5"/>`;
+}
+
 // interactive : axes focalisables (valeur et rang dans le nom accessible), infobulle décrite par #radar-tip.
 // ranks : { clé: { value, rank, total } } ; average : statistiques moyennes tracées en pointillé.
 export function renderRadar(series, { showValues = series.length === 1, className = '', interactive = false, ranks = null, average = null } = {}) {
@@ -43,9 +53,9 @@ export function renderRadar(series, { showValues = series.length === 1, classNam
     const shapes = series.map((s, index) => {
         const pts = STAT_KEYS.map((key, i) => point(i, s.stats?.[key] || 0));
         return `
-            <g class="radar-series" style="--series-color:${s.color}; --series-index:${index}">
+            <g class="radar-series" style="--series-color:${s.color}; --series-index:${index}${s.dash ? `; --series-dash:${s.dash}` : ''}">
                 <polygon class="radar-shape" points="${pts.map(fmt).join(' ')}"/>
-                ${pts.map(([x, y]) => `<circle class="radar-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`).join('')}
+                ${pts.map(([x, y]) => marker(s.marker || 'circle', x, y)).join('')}
             </g>`;
     }).join('');
 

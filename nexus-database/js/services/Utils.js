@@ -63,14 +63,14 @@ const Utils = {
     parseRequestURL(hash = location.hash) {
         const url = hash.slice(1) || '/';
         const [path, queryString = ''] = url.split('?');
-        const [, resource = null, id = null, verb = null] = path.toLowerCase().split('/');
+        const [, resource = null, id = null, verb = null, ...rest] = path.toLowerCase().split('/');
 
         const queryParams = {};
         new URLSearchParams(queryString).forEach((value, key) => {
             queryParams[key] = value;
         });
 
-        return { resource: resource || null, id: id || null, verb: verb || null, queryParams };
+        return { resource: resource || null, id: id || null, verb: verb || null, rest: rest.filter(Boolean), queryParams };
     },
 
     plural(count, singular, pluralForm = `${singular}s`) {

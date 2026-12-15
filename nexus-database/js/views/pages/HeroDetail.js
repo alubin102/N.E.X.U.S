@@ -19,6 +19,8 @@ import { toast, announce } from '../../components/toast.js';
 import { countUp } from '../../components/effects.js';
 import { isMotionFull } from '../../services/prefs.js';
 import { renderCompareButton, renderShareButton } from '../../components/compare.js';
+import { renderTeamButton } from '../../components/teamButton.js';
+import { renderShareImageButton } from '../../components/shareImage.js';
 import {
     translateAlignment, translateGender, translateRace, translateColor,
     formatHeight, formatWeight, imperialTitle, alignmentKey, UNKNOWN
@@ -133,7 +135,7 @@ class HeroDetail {
                                 </figure>
                                 <div class="dossier-bar">
                                     ${renderFavoriteButton(hero, { large: true })}
-                                    <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}${renderShareButton(hero)}</div>
+                                    <div class="dossier-actions" data-slot="actions">${renderCompareButton(hero)}${renderTeamButton(hero)}${renderShareButton(hero)}${renderShareImageButton(hero)}</div>
                                 </div>
                             </aside>
 

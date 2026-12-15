@@ -427,6 +427,7 @@ export default class HeroProvider {
             version: 1,
             exportedAt: new Date().toISOString(),
             favorites: Array.from(HeroProvider.favorites.keys()),
+            teams: HeroProvider.teamsExport ? HeroProvider.teamsExport() : [],
             ratings: HeroProvider.heroes
                 .filter(h => h.ratings && h.ratings.length > 0)
                 .map(h => ({ id: h.id, name: h.name, ratings: h.ratings }))
@@ -440,6 +441,7 @@ export default class HeroProvider {
         }
         let favorites = 0;
         let ratings = 0;
+        if (HeroProvider.teamsImport && Array.isArray(data.teams)) HeroProvider.teamsImport(data.teams);
 
         data.favorites.forEach(rawId => {
             const hero = HeroProvider.getHeroById(rawId);

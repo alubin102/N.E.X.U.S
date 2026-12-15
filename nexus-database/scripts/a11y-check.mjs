@@ -11,7 +11,8 @@ const axeSource = require('axe-core').source;
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8791';
 const ROUTES = ['#/', '#/heroes?universe=marvel', '#/heroes?universe=dc', '#/hero/213', '#/hero/3',
-    '#/versus/545/268', '#/favorites', '#/search?q=bat', '#/hero/99999', '#/nimporte-quoi'];
+    '#/versus/545/268', '#/versus/545/268/213', '#/team', '#/team?ids=213,145,11', '#/quiz',
+    '#/favorites', '#/search?q=bat', '#/hero/99999', '#/nimporte-quoi'];
 const WIDTHS = [1280, 375];
 
 const browser = await puppeteer.connect({ browserURL: process.env.CDP || 'http://127.0.0.1:9333' });

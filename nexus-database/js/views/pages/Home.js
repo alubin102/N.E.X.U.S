@@ -176,6 +176,7 @@ class Home {
                 <nav id="portals" class="portals" aria-label="Univers" tabindex="-1">
                     <ul class="universe-tiles">${TILES.map(tile => renderTile(tile, heroes)).join('')}</ul>
                     <a class="link all-universes" href="#/heroes?universe=all" data-universe="">Autres éditeurs (${stats.others}) et archive complète →</a>
+                    <a class="link all-universes" href="#/quiz">Jouer au quiz →</a>
                 </nav>
                 ${renderStats(stats)}
                 ${renderClash(dailyDuel(heroes))}
